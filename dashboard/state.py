@@ -40,8 +40,10 @@ def get_context() -> Context:
     events = EventManager(database)
     vehicles = VehicleManager(config)
     events.sync_profiles(vehicles.profiles())
-    engine = SafetyEngine(config)
     voice = VoiceAlert()
+    alerts = AlertManager(voice, events)
+    engine = SafetyEngine(config, alerts=alerts)
+    notifications = NotificationManager(events)
     return Context(
         root=ROOT,
         config=config,
@@ -50,6 +52,6 @@ def get_context() -> Context:
         vehicles=vehicles,
         engine=engine,
         voice=voice,
-        alerts=AlertManager(voice, events),
-        notifications=NotificationManager(events),
+        alerts=alerts,
+        notifications=notifications,
     )

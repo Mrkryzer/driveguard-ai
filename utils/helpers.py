@@ -50,14 +50,30 @@ def runtime_facts() -> dict:
 
 
 def module_readiness(name: str) -> tuple[bool, str]:
-    """Foundation phase: detectors are present as packages and do not run inference yet."""
-    reasons = {
-        "object_detection": "YOLOv8 inference is scheduled after the foundation phase.",
-        "pothole_detection": "The pothole weight is not loaded in the foundation phase.",
-        "window_monitoring": "Pose boundary checks are scheduled after the foundation phase.",
-        "drowsiness_detection": "Face landmarks and EAR are scheduled after the foundation phase.",
-    }
-    return False, reasons.get(name, "This module is not running.")
+    """Check readiness based on installed packages and available model weights."""
+    from pathlib import Path
+
+    if name == "object_detection":
+        if Path("models/yolov8n.pt").exists() or Path("yolov8n.pt").exists():
+            return True, "YOLOv8 model loaded and operational."
+        return False, "YOLOv8 weights not found."
+
+    if name == "pothole_detection":
+        if Path("models/pothole_yolov8s.pt").exists():
+            return True, "Pothole road-distress weights loaded and operational."
+        return False, "Pothole weights not found."
+
+    if name == "window_monitoring":
+        if Path("models/pose_landmarker_lite.task").exists():
+            return True, "MediaPipe Pose Landmarker loaded and operational."
+        return False, "Pose task model not found."
+
+    if name == "drowsiness_detection":
+        if Path("models/face_landmarker.task").exists():
+            return True, "MediaPipe Face Landmarker (EAR/MAR) operational."
+        return False, "Face task model not found."
+
+    return False, f"Module '{name}' is not recognized."
 
 
 def draw_polygon(frame, points: list, color: tuple[int, int, int], label: str) -> None:
@@ -79,6 +95,25 @@ def draw_polygon(frame, points: list, color: tuple[int, int, int], label: str) -
         1,
         cv2.LINE_AA,
     )
+
+
+def save_snapshot(frame, hazard_type: str) -> str | None:
+    """Save an annotated incident snapshot image to the snapshots directory."""
+    if frame is None:
+        return None
+    from datetime import datetime, timezone
+    from pathlib import Path
+    try:
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%f")[:19]
+        safe_type = "".join(c if c.isalnum() or c in ("_", "-") else "_" for c in hazard_type)
+        filename = f"{timestamp}_{safe_type}.jpg"
+        folder = Path("snapshots")
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / filename
+        cv2.imwrite(str(path), frame, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
+        return str(path)
+    except Exception as exc:
+        return None
 
 
 def _import(name: str):

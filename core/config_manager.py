@@ -143,9 +143,17 @@ class ConfigManager:
             raise ConfigError(f"device must be one of {DEVICES}.")
         for camera_name in ("forward", "cabin"):
             camera = (data.get("cameras") or {}).get(camera_name) or {}
-            if camera.get("mode", "off") not in CAMERA_MODES:
+            mode = camera.get("mode", "off")
+            if mode is False:
+                mode = "off"
+                camera["mode"] = "off"
+            if mode not in CAMERA_MODES:
                 raise ConfigError(f"cameras.{camera_name}.mode is invalid.")
         gps_mode = (data.get("gps") or {}).get("mode", "off")
+        if gps_mode is False:
+            gps_mode = "off"
+            if "gps" in data and isinstance(data["gps"], dict):
+                data["gps"]["mode"] = "off"
         if gps_mode not in GPS_MODES:
             raise ConfigError(f"gps.mode must be one of {GPS_MODES}.")
         pothole = data.get("pothole_detection") or {}

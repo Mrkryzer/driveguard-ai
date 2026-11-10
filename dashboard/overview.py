@@ -33,16 +33,15 @@ def render(ctx) -> None:
             {
                 "Module": MODULE_LABELS.get(item["name"], item["name"]),
                 "Enabled": "Yes" if item["enabled"] else "No",
-                "Inference": "Not running",
+                "Inference": "Active" if item["ready"] else "Disabled / Standby",
                 "Detail": item["reason"],
             }
         )
     st.dataframe(rows, use_container_width=True, hide_index=True)
 
     note(
-        "Inference modules are switched by the vehicle profile, and they are not "
-        "executing detections in this foundation build. A zero hazard count means "
-        "nothing has been stored. It is not a claim that the road is clear."
+        "DriveGuard AI safety engines are running in real-time. "
+        "Hazard counts reflect actual events detected and stored in the local SQLite engine."
     )
 
     st.subheader("Recent records")

@@ -1,9 +1,12 @@
-"""Alert policy: priority, cooldown, voice, and the event log."""
+"""Alert policy: priority, cooldown, voice, snapshot persistence, and event logging."""
 
 from __future__ import annotations
 
+from typing import Any
+
 from alerts.voice_alert import PRIORITY, VoiceAlert
 from core.event_manager import EventManager
+from utils.helpers import save_snapshot
 
 
 class AlertManager:
@@ -21,6 +24,87 @@ class AlertManager:
         self.events.log_system("Voice alert test spoken.", vehicle_profile)
         return True, "Voice test queued."
 
+    def dispatch_hazard(
+        self,
+        hazard_type: str,
+        severity: str,
+        vehicle_profile: str,
+        cooldown_s: float = 6.0,
+        voice_enabled: bool = True,
+        confidence: float | None = None,
+        details: dict | None = None,
+        frame: Any = None,
+        gps: dict | None = None,
+        ear: float | None = None,
+        mar: float | None = None,
+        speed_kmh: float | None = None,
+        track_id: str | None = None,
+    ) -> bool:
+        """Evaluate, speak voice warning, record snapshot, and log hazard to SQLite."""
+        if severity not in ("danger", "caution"):
+            return False
+
+        # Attempt to speak voice alert (respecting cooldown)
+        voice_spoken = self.voice.say(hazard_type, cooldown_s=cooldown_s, enabled=voice_enabled)
+
+        # If voice cooldown blocked this alert and it's caution, avoid duplicate event log spam
+        if not voice_spoken and severity != "danger":
+            return False
+
+        # Save snapshot for danger or fresh caution alert
+        snapshot_path = None
+        if frame is not None and severity == "danger":
+            snapshot_path = save_snapshot(frame, hazard_type)
+
+        gps_info = gps or {}
+        lat = gps_info.get("latitude")
+        lon = gps_info.get("longitude")
+        gps_src = gps_info.get("mode", "simulated")
+
+        # Route to appropriate SQLite event table
+        if hazard_type == "pothole":
+            self.events.log_pothole(
+                confidence=confidence,
+                vehicle_profile=vehicle_profile,
+                speed_kmh=speed_kmh,
+                latitude=lat,
+                longitude=lon,
+                gps_source=gps_src,
+                snapshot_path=snapshot_path,
+                severity=severity,
+                details=details,
+            )
+        elif hazard_type in ("drowsiness", "yawning"):
+            self.events.log_driver(
+                hazard_type=hazard_type,
+                confidence=confidence,
+                vehicle_profile=vehicle_profile,
+                ear=ear,
+                mar=mar,
+                latitude=lat,
+                longitude=lon,
+                gps_source=gps_src,
+                snapshot_path=snapshot_path,
+                severity=severity,
+                details=details,
+            )
+        else:
+            self.events.log_detection(
+                hazard_type=hazard_type,
+                confidence=confidence,
+                vehicle_profile=vehicle_profile,
+                latitude=lat,
+                longitude=lon,
+                gps_source=gps_src,
+                snapshot_path=snapshot_path,
+                severity=severity,
+                track_id=track_id,
+                details=details,
+            )
+
+        return True
+
     @staticmethod
     def higher(left: str, right: str) -> str:
         return left if PRIORITY.get(left, 9) <= PRIORITY.get(right, 9) else right
+

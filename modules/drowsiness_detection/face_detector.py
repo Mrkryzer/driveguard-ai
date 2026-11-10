@@ -1,6 +1,177 @@
-"""Driver face detector. Landmark inference is not running in this build."""
+"""Driver face and facial landmark detector using MediaPipe Tasks FaceLandmarker."""
+
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+import time
+from typing import Any
+
+import cv2
+import mediapipe as mp
+from mediapipe.tasks import python
+from mediapipe.tasks.python import vision
+
+from modules.drowsiness_detection.eye_analyzer import (
+    LEFT_EYE,
+    RIGHT_EYE,
+    eye_aspect_ratio,
+    mean_ear,
+)
+from modules.drowsiness_detection.yawning_detector import (
+    MOUTH_BOTTOM,
+    MOUTH_LEFT,
+    MOUTH_RIGHT,
+    MOUTH_TOP,
+    mouth_aspect_ratio,
+)
+
+logger = logging.getLogger(__name__)
 
 
 class FaceDetector:
+    def __init__(self, config: dict | None = None):
+        cfg = config or {}
+        drowsy_cfg = cfg.get("drowsiness_detection", {})
+
+        self.ear_threshold = float(drowsy_cfg.get("ear_threshold", 0.21))
+        self.ear_close_seconds = float(drowsy_cfg.get("ear_close_seconds", 1.5))
+        self.mar_threshold = float(drowsy_cfg.get("mar_threshold", 0.60))
+        self.yawn_seconds = float(drowsy_cfg.get("yawn_seconds", 1.0))
+        self.min_confidence = float(drowsy_cfg.get("min_face_confidence", 0.5))
+
+        self.model_path = Path("models/face_landmarker.task")
+        self.detector: Any = None
+        self._error: str | None = None
+
+        # Temporal state tracking
+        self.eye_closed_start: float | None = None
+        self.yawn_start: float | None = None
+        self.last_ear: float | None = None
+        self.last_mar: float | None = None
+
+        self._init_detector()
+
+    def _init_detector(self) -> None:
+        if not self.model_path.exists():
+            self._error = f"Model asset {self.model_path} not found."
+            return
+        try:
+            base_options = python.BaseOptions(model_asset_path=str(self.model_path))
+            options = vision.FaceLandmarkerOptions(
+                base_options=base_options,
+                output_face_blendshapes=False,
+                num_faces=1,
+                min_face_detection_confidence=self.min_confidence,
+            )
+            self.detector = vision.FaceLandmarker.create_from_options(options)
+            self._error = None
+        except Exception as exc:
+            self._error = f"MediaPipe FaceLandmarker init failed: {exc}"
+            self.detector = None
+
     def ready(self) -> tuple[bool, str]:
-        return False, "MediaPipe face landmarks are not running in this build."
+        if self.detector is not None:
+            return True, f"MediaPipe FaceLandmarker active ({self.model_path})"
+        return False, self._error or "Face detector is not initialized."
+
+    def analyze(self, frame, now: float | None = None) -> dict:
+        """Detect face landmarks, compute EAR/MAR, and track drowsiness durations."""
+        moment = time.monotonic() if now is None else now
+        default_result = {
+            "face_detected": False,
+            "ear": None,
+            "mar": None,
+            "closed_duration_s": 0.0,
+            "yawn_duration_s": 0.0,
+            "severity": "safe",
+            "hazard_type": None,
+            "landmarks": None,
+            "eye_points": None,
+            "mouth_points": None,
+        }
+
+        if self.detector is None or frame is None:
+            return default_result
+
+        h, w = frame.shape[:2]
+        try:
+            rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+            mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
+            result = self.detector.detect(mp_image)
+        except Exception as exc:
+            logger.warning(f"Face landmark detection error: {exc}")
+            return default_result
+
+        if not result.face_landmarks:
+            # Face not in view: reset accumulators
+            self.eye_closed_start = None
+            self.yawn_start = None
+            return default_result
+
+        landmarks = result.face_landmarks[0]
+        # Pixel coordinates (x, y)
+        coords = [(lm.x * w, lm.y * h) for lm in landmarks]
+
+        # 1. Eye Aspect Ratio (EAR)
+        left_pts = [coords[idx] for idx in LEFT_EYE]
+        right_pts = [coords[idx] for idx in RIGHT_EYE]
+        left_ear = eye_aspect_ratio(left_pts)
+        right_ear = eye_aspect_ratio(right_pts)
+        ear = mean_ear(left_ear, right_ear)
+        self.last_ear = ear
+
+        # 2. Mouth Aspect Ratio (MAR)
+        m_left = coords[MOUTH_LEFT]
+        m_right = coords[MOUTH_RIGHT]
+        m_top = coords[MOUTH_TOP]
+        m_bottom = coords[MOUTH_BOTTOM]
+        mar = mouth_aspect_ratio(m_left, m_right, m_top, m_bottom)
+        self.last_mar = mar
+
+        # 3. Temporal accumulation for eye closure (Drowsiness)
+        closed_duration = 0.0
+        severity = "safe"
+        hazard_type = None
+
+        if ear is not None and ear < self.ear_threshold:
+            if self.eye_closed_start is None:
+                self.eye_closed_start = moment
+            closed_duration = moment - self.eye_closed_start
+
+            if closed_duration >= self.ear_close_seconds:
+                severity = "danger"
+                hazard_type = "drowsiness"
+            elif closed_duration >= self.ear_close_seconds * 0.6:
+                severity = "caution"
+                hazard_type = "drowsiness"
+        else:
+            self.eye_closed_start = None
+
+        # 4. Temporal accumulation for yawning
+        yawn_duration = 0.0
+        if mar is not None and mar > self.mar_threshold:
+            if self.yawn_start is None:
+                self.yawn_start = moment
+            yawn_duration = moment - self.yawn_start
+
+            if yawn_duration >= self.yawn_seconds:
+                if severity != "danger":
+                    severity = "caution"
+                    hazard_type = "yawning"
+        else:
+            self.yawn_start = None
+
+        return {
+            "face_detected": True,
+            "ear": None if ear is None else round(ear, 3),
+            "mar": None if mar is None else round(mar, 3),
+            "closed_duration_s": round(closed_duration, 2),
+            "yawn_duration_s": round(yawn_duration, 2),
+            "severity": severity,
+            "hazard_type": hazard_type,
+            "landmarks": coords,
+            "eye_points": {"left": left_pts, "right": right_pts},
+            "mouth_points": [m_left, m_right, m_top, m_bottom],
+        }
+

@@ -118,7 +118,7 @@ cameras:
     index: 0
     video_path: ""
   cabin:
-    mode: off
+    mode: "off"
     index: 1
     video_path: ""
 

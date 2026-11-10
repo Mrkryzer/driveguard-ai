@@ -57,12 +57,20 @@ class VoiceAlert:
 
     def _loop(self) -> None:
         try:
+            import platform
+            if platform.system() == "Windows":
+                try:
+                    import pythoncom
+                    pythoncom.CoInitialize()
+                except Exception:
+                    pass
             import pyttsx3
         except Exception as exc:
             self.error = f"pyttsx3 is not available ({exc})."
             return
         try:
             engine = pyttsx3.init()
+            engine.setProperty("rate", 165)
         except Exception as exc:
             self.error = f"The speech engine failed to start ({exc})."
             return
