@@ -16,6 +16,7 @@ snapshots/*
 models/*.pt
 models/*.onnx
 models/*.engine
+models/*.task
 !models/.gitkeep
 datasets/*.zip
 datasets/*.tar*
