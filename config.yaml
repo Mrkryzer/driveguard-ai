@@ -1,0 +1,136 @@
+# DriveGuard AI configuration.
+# The dashboard rewrites this file when an administrator saves settings.
+config_version: 1
+vehicle_type: bus
+
+profiles:
+  bus:
+    label: Bus
+    modules:
+      object_detection: true
+      pothole_detection: true
+      window_monitoring: true
+      drowsiness_detection: true
+  car:
+    label: Car / Cab
+    modules:
+      object_detection: true
+      pothole_detection: true
+      window_monitoring: true
+      drowsiness_detection: true
+  truck:
+    label: Truck
+    modules:
+      object_detection: true
+      pothole_detection: true
+      window_monitoring: false
+      drowsiness_detection: true
+  two_wheeler:
+    label: Two-Wheeler / Auto
+    modules:
+      object_detection: true
+      pothole_detection: true
+      window_monitoring: false
+      drowsiness_detection: false
+
+modules:
+  object_detection: true
+  pothole_detection: true
+  window_monitoring: true
+  drowsiness_detection: true
+
+alerts:
+  voice_alerts: true
+  dashboard_notifications: true
+  cooldown_seconds:
+    object: 8
+    pothole: 6
+    drowsiness: 12
+    window: 8
+    system: 2
+
+settings:
+  confidence_threshold: 0.45
+  iou_threshold: 0.5
+  image_size: 640
+  device: cpu
+  warning_distance_m: 50
+  critical_distance_m: 20
+  focal_length_px: 800
+  class_widths_m:
+    person: 0.5
+    bicycle: 0.6
+    car: 1.8
+    motorcycle: 0.8
+    bus: 2.5
+    truck: 2.5
+    traffic light: 0.3
+    stop sign: 0.75
+
+object_detection:
+  model: yolov8n.pt
+  tracker: botsort.yaml
+  classes: [0, 1, 2, 3, 5, 7, 9, 11]
+  process_every_n_frames: 1
+  warning_zone:
+    - [0.18, 0.60]
+    - [0.82, 0.60]
+    - [0.98, 0.98]
+    - [0.02, 0.98]
+  critical_zone:
+    - [0.32, 0.78]
+    - [0.68, 0.78]
+    - [0.82, 0.98]
+    - [0.18, 0.98]
+
+pothole_detection:
+  model: models/pothole_yolov8s.pt
+  confidence_threshold: 0.40
+  process_every_n_frames: 4
+  caution_ttc_s: 3.0
+  danger_ttc_s: 1.5
+  pothole_class_names: [pothole, D40]
+
+drowsiness_detection:
+  ear_threshold: 0.21
+  ear_close_seconds: 1.5
+  mar_threshold: 0.60
+  yawn_seconds: 1.0
+  min_face_confidence: 0.5
+
+window_monitoring:
+  min_pose_confidence: 0.5
+  regions:
+    left:
+      - [0.00, 0.15]
+      - [0.22, 0.15]
+      - [0.22, 0.98]
+      - [0.00, 0.98]
+    right:
+      - [0.78, 0.15]
+      - [1.00, 0.15]
+      - [1.00, 0.98]
+      - [0.78, 0.98]
+
+cameras:
+  forward:
+    mode: webcam
+    index: 0
+    video_path: ""
+  cabin:
+    mode: off
+    index: 1
+    video_path: ""
+
+gps:
+  mode: simulated
+  speed_kmh: 40
+  heading_deg: 90
+  latitude: 12.9716
+  longitude: 77.5946
+  nmea_port: ""
+
+performance:
+  frame_width: 640
+  frame_height: 480
+  preview_jpeg_quality: 80
