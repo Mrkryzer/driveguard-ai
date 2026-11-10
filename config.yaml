@@ -116,7 +116,7 @@ cameras:
   forward:
     mode: webcam
     index: 0
-    video_path: ""
+    video_path: data/sample_road.mp4
   cabin:
     mode: "off"
     index: 1

@@ -72,3 +72,4 @@ def render(ctx) -> None:
         ctx.events.sync_profiles(ctx.vehicles.profiles())
         st.success(f"Safety configuration updated and saved for {active['label']}!")
         st.rerun()
+

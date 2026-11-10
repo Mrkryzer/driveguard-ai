@@ -99,3 +99,4 @@ def render(ctx) -> None:
         ctx.events.remember_config("Saved from dashboard settings")
         st.success("Configuration successfully saved to config.yaml and synced!")
         st.rerun()
+

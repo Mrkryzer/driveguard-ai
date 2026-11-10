@@ -78,10 +78,20 @@ class FrameGrabber:
             while not self._stop.is_set():
                 ok, frame = capture.read()
                 if not ok or frame is None:
-                    with self._lock:
-                        self.error = f"{self.name} source ended or returned an empty frame."
-                        self.running = False
-                    break
+                    if not isinstance(source, int):
+                        # Video file loop support for demonstrations
+                        capture.set(cv2.CAP_PROP_POS_FRAMES, 0)
+                        ok, frame = capture.read()
+                    if not ok or frame is None:
+                        with self._lock:
+                            self.error = f"{self.name} source ended or returned an empty frame."
+                            self.running = False
+                        break
+
+                # Frame-rate regulator for video files to maintain ~30 FPS
+                if not isinstance(source, int):
+                    time.sleep(0.03)
+
                 now = time.perf_counter()
                 ticks += 1
                 elapsed = now - window_start

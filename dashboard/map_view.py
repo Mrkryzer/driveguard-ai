@@ -83,3 +83,4 @@ def render(ctx) -> None:
             ).add_to(fmap)
 
     st_folium(fmap, width="100%", height=480, returned_objects=[])
+

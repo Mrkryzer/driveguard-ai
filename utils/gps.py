@@ -86,3 +86,43 @@ def move(latitude: float, longitude: float, speed_kmh: float, heading_deg: float
     cos_lat = math.cos(math.radians(latitude))
     d_lon = 0.0 if abs(cos_lat) < 1e-6 else (distance_m * math.sin(heading)) / (EARTH_RADIUS_M * cos_lat)
     return latitude + math.degrees(d_lat), longitude + math.degrees(d_lon)
+
+
+def parse_nmea_rmc(sentence: str) -> dict | None:
+    """Parse standard $GPRMC / $GNRMC NMEA sentence into GPS metrics."""
+    parts = sentence.strip().split(",")
+    if len(parts) < 9 or not parts[0].endswith("RMC"):
+        return None
+    if parts[2] != "A":  # Status A = active/valid, V = void
+        return None
+    try:
+        # Latitude ddmm.mm
+        lat_raw = float(parts[3])
+        lat_deg = int(lat_raw / 100)
+        lat = lat_deg + (lat_raw - lat_deg * 100) / 60.0
+        if parts[4] == "S":
+            lat = -lat
+
+        # Longitude dddmm.mm
+        lon_raw = float(parts[5])
+        lon_deg = int(lon_raw / 100)
+        lon = lon_deg + (lon_raw - lon_deg * 100) / 60.0
+        if parts[6] == "W":
+            lon = -lon
+
+        # Speed in knots -> km/h
+        speed_knots = float(parts[7]) if parts[7] else 0.0
+        speed_kmh = speed_knots * 1.852
+
+        # Heading / Track angle
+        heading_deg = float(parts[8]) if parts[8] else 0.0
+
+        return {
+            "latitude": round(lat, 6),
+            "longitude": round(lon, 6),
+            "speed_kmh": round(speed_kmh, 1),
+            "heading_deg": round(heading_deg, 1),
+        }
+    except (ValueError, IndexError):
+        return None
+

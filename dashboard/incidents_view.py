@@ -81,3 +81,4 @@ def render(ctx) -> None:
                 img_path = Path(rec["snapshot_path"])
                 st.image(str(img_path), caption=f"Event #{rec['id']} - {rec['hazard_type']} ({rec['severity']})", use_container_width=True)
                 st.caption(f"Time: {rec['timestamp']} | Vehicle: {rec['vehicle_profile']}")
+
