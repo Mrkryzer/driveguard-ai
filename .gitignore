@@ -1,5 +1,6 @@
-.venv/
+.venv*/
 venv/
+env/
 __pycache__/
 *.py[cod]
 .pytest_cache/
@@ -8,15 +9,23 @@ __pycache__/
 
 data/*.db
 data/*.db-journal
+data/*.db-wal
+data/*.db-shm
 snapshots/*
 !snapshots/.gitkeep
 models/*.pt
 models/*.onnx
 models/*.engine
 !models/.gitkeep
+datasets/*.zip
+datasets/*.tar*
+!datasets/README.md
 
 .DS_Store
 Thumbs.db
 *.log
+*.tmp
+*.yaml.tmp
 runs/
 .ultralytics/
+
