@@ -14,9 +14,13 @@ data/*.db-shm
 snapshots/*
 !snapshots/.gitkeep
 models/*.pt
+*.pt
 models/*.onnx
+*.onnx
 models/*.engine
+*.engine
 models/*.task
+*.task
 !models/.gitkeep
 datasets/*.zip
 datasets/*.tar*
