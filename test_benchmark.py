@@ -1,4 +1,4 @@
-"""EMBERS'26 Comprehensive Performance Benchmark & Unit Test Suite.
+"""DriveGuard AI — Comprehensive Performance Benchmark & Unit Test Suite.
 
 Measures actual CPU inference latencies, throughput FPS, and validates
 critical mathematical routines (Pinhole distance, TTC, EAR, MAR, Ray-casting).
@@ -144,14 +144,14 @@ def benchmark_inference_models(num_warmup: int = 2, num_runs: int = 5) -> dict:
 
 def main():
     print("=" * 65)
-    print("EMBERS'26 DRIVEGUARD AI — TECHNICAL BENCHMARK & TEST SUITE")
+    print("DRIVEGUARD AI — PERFORMANCE BENCHMARK & VERIFICATION SUITE")
     print("=" * 65)
 
     math_results = test_mathematical_algorithms()
     benchmarks = benchmark_inference_models()
 
     print("\n" + "=" * 65)
-    print("BENCHMARK SUMMARY REPORT FOR JURY EVALUATION:")
+    print("SYSTEM BENCHMARK & PERFORMANCE REPORT:")
     print("=" * 65)
     all_math_pass = all(v == "PASS" for v in math_results.values())
     print(f"  Mathematical Principles Verification: {'ALL PASSED' if all_math_pass else 'FAILED'}")

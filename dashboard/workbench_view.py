@@ -1,4 +1,4 @@
-"""EMBERS'26 AI Module Diagnostic Workbench & Deep-Dive Inspector.
+"""AI Module Diagnostic Workbench & Deep-Dive Inspector.
 
 Provides isolated single-module testing, real measured inference latency,
 confidence scores, bounding box geometries, and architectural verification.
@@ -86,13 +86,13 @@ def _render_object_workbench(ctx) -> None:
     # Input Selection
     input_source = st.radio(
         "Select Input Source",
-        ["Verified Competition Demo Asset", "Upload Custom Image", "Webcam Snapshot"],
+        ["Verified Demo Asset", "Upload Custom Image", "Webcam Snapshot"],
         key="od_src_radio",
         horizontal=True,
     )
 
     image_bgr = None
-    if input_source == "Verified Competition Demo Asset":
+    if input_source == "Verified Demo Asset":
         sample_path = Path("demo_assets/sample_road_objects.jpg")
         if sample_path.exists():
             image_bgr = cv2.imread(str(sample_path))

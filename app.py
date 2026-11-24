@@ -13,7 +13,7 @@ import streamlit as st
 os.environ.setdefault("YOLO_CONFIG_DIR", str(Path(__file__).resolve().parent / ".yolo"))
 
 st.set_page_config(
-    page_title="DriveGuard AI — EMBERS'26 Vehicle Safety Platform",
+    page_title="DriveGuard AI — Vehicle Safety Platform",
     page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -47,7 +47,7 @@ def main() -> None:
                 <span style="font-size: 2rem;">🛡️</span>
                 <div>
                     <h2 style="margin: 0; padding: 0; font-size: 1.35rem; color: #F8FAFC; font-weight: 700;">DriveGuard AI</h2>
-                    <p style="margin: 0; color: #FF9800; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600;">EMBERS'26 Prototype</p>
+                    <p style="margin: 0; color: #FF9800; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600;">One Safety Engine</p>
                 </div>
             </div>
             """,

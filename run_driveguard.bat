@@ -1,7 +1,7 @@
 @echo off
 title DriveGuard AI - Vehicle Safety Platform
 echo ========================================================
-echo   DRIVEGUARD AI - EMBERS'26 VEHICLE SAFETY PLATFORM
+echo   DRIVEGUARD AI - VEHICLE SAFETY PLATFORM
 echo ========================================================
 echo.
 cd /d "%~dp0"

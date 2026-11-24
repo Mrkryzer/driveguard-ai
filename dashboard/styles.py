@@ -1,4 +1,4 @@
-"""EMBERS'26 Competition-grade Dark Graphite & Amber Styling."""
+"""Professional Dark Graphite & Amber Automotive Styling."""
 
 from __future__ import annotations
 
@@ -160,7 +160,7 @@ def inject() -> None:
 
 
 def header(title: str, subtitle: str) -> None:
-    st.markdown(f"<div class='dg-kicker'>EMBERS'26 — Technical Prototype</div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='dg-kicker'>DriveGuard AI — Active Safety Engine</div>", unsafe_allow_html=True)
     st.markdown(f"<div class='dg-title'>{title}</div>", unsafe_allow_html=True)
     st.markdown(f"<p class='dg-sub'>{subtitle}</p>", unsafe_allow_html=True)
 

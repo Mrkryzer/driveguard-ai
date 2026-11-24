@@ -1,9 +1,9 @@
 # DriveGuard AI: Configurable Edge-Vision Safety Engine for Multi-Class Vehicle Fleets
 
-**Conference / Expo Target:** EMBERS'26 National-Level Technical Project Expo  
-**Track:** AI / Computer Vision, Embedded Edge Computing & Intelligent Transportation Systems (ITS)  
+**System Specification & Technical Report**  
+**Domain:** AI / Computer Vision, Embedded Edge Computing & Intelligent Transportation Systems (ITS)  
 **Authors / Engineering Team:** DriveGuard AI Research & Development Team  
-**Evaluation Standard:** IEEE Transactions on Intelligent Transportation Systems Format  
+**Format Standard:** IEEE Transactions on Intelligent Transportation Systems Format  
 
 ---
 

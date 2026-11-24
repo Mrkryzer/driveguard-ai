@@ -1,4 +1,4 @@
-"""EMBERS'26 Executive System Overview & Health Monitoring."""
+"""Executive System Overview & Health Monitoring."""
 
 from __future__ import annotations
 

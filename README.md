@@ -1,17 +1,17 @@
 # DriveGuard AI — One Safety Engine for Any Vehicle
 
-[![Competition](https://img.shields.io/badge/Competition-EMBERS'26%20National%20Expo-orange.svg)](file:///c:/Users/abhin/Downloads/miniprjrct/EMBERS26_TECHNICAL_REPORT.md)
 [![Python 3.11](https://img.shields.io/badge/Python-3.11.9-blue.svg)](https://www.python.org/)
 [![YOLOv8](https://img.shields.io/badge/Ultralytics-YOLOv8-green.svg)](https://github.com/ultralytics/ultralytics)
 [![MediaPipe Tasks](https://img.shields.io/badge/MediaPipe-Tasks%20Vision-orange.svg)](https://ai.google.dev/edge/mediapipe/solutions/guide)
 [![Streamlit](https://img.shields.io/badge/Dashboard-Streamlit-FF4B4B.svg)](https://streamlit.io/)
 [![SQLite WAL](https://img.shields.io/badge/Database-SQLite%20WAL-003B57.svg)](https://www.sqlite.org/)
 
-DriveGuard AI is an intelligent, edge-optimized multi-vehicle safety and driver-assistance platform prepared for the **EMBERS'26 National-Level Technical Project Expo**. Engineered specifically to run smoothly on standard CPU systems (such as Intel Core i5 laptops and embedded vehicle edge computers), it unifies forward collision avoidance, road distress detection, driver alertness tracking, and cabin passenger safety into a single, cohesive engine.
+DriveGuard AI is an intelligent, edge-optimized multi-vehicle safety and driver-assistance platform. Engineered specifically to run smoothly on standard CPU systems (such as Intel Core i5 laptops and embedded vehicle edge computers), it unifies forward collision avoidance, road distress detection, driver alertness tracking, and cabin passenger safety into a single, cohesive engine.
 
-> 📚 **Competition Deliverables:**  
-> - Detailed IEEE Engineering Paper: [EMBERS26_TECHNICAL_REPORT.md](file:///c:/Users/abhin/Downloads/miniprjrct/EMBERS26_TECHNICAL_REPORT.md)  
-> - 10-Minute Presentation & Jury Defense Script: [EMBERS26_VIVA_DEFENSE_GUIDE.md](file:///c:/Users/abhin/Downloads/miniprjrct/EMBERS26_VIVA_DEFENSE_GUIDE.md)  
+> 📚 **Technical Documentation & Benchmarks:**  
+> - Full Technical Architecture Paper: [TECHNICAL_REPORT.md](file:///c:/Users/abhin/Downloads/miniprjrct/TECHNICAL_REPORT.md)  
+> - Presentation & Defense Guide: [PRESENTATION_GUIDE.md](file:///c:/Users/abhin/Downloads/miniprjrct/PRESENTATION_GUIDE.md)  
+> - Production & Cloud Deployment Guide: [DEPLOYMENT_GUIDE.md](file:///c:/Users/abhin/Downloads/miniprjrct/DEPLOYMENT_GUIDE.md)  
 > - Empirical Benchmark & Validation Suite: `python test_benchmark.py`
 
 ---

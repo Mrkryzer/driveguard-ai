@@ -1,8 +1,8 @@
-# EMBERS'26 — Project Expo Presentation & Viva Defense Guide
+# DriveGuard AI — Technical Presentation & Viva Defense Guide
 
 **Project Title:** DRIVEGUARD AI — One Safety Engine for Any Vehicle  
-**Track:** AI / Computer Vision, Embedded Edge Computing & Intelligent Transportation Systems  
-**Audience:** National Technical Jury, IEEE Senior Members, Faculty Evaluators  
+**Domain:** AI / Computer Vision, Embedded Edge Computing & Intelligent Transportation Systems  
+**Target Audience:** Technical Evaluation Committee, IEEE Reviewers, Industry Panelists  
 
 ---
 
