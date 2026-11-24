@@ -70,6 +70,14 @@ def render(ctx) -> None:
     df = pd.DataFrame(table_data)
     st.dataframe(df, use_container_width=True, hide_index=True)
 
+    csv_data = df.to_csv(index=False).encode("utf-8")
+    st.download_button(
+        label="Export Incidents to CSV",
+        data=csv_data,
+        file_name="driveguard_incident_report.csv",
+        mime="text/csv",
+    )
+
     # Snapshot Gallery View
     snapshot_records = [r for r in records if r.get("snapshot_path") and Path(r["snapshot_path"]).exists()]
     if snapshot_records:

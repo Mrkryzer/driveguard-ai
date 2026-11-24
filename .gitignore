@@ -34,4 +34,4 @@ Thumbs.db
 *.yaml.tmp
 runs/
 .ultralytics/
-
+.yolo/

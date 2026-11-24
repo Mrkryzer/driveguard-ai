@@ -3,8 +3,13 @@
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
+import time
 from typing import Any
+
+# Ensure Ultralytics isolates its runtime settings in workspace to avoid Windows sandbox EPERM
+os.environ.setdefault("YOLO_CONFIG_DIR", str(Path(__file__).resolve().parents[2] / ".yolo"))
 
 from modules.object_detection.distance_estimator import approximate_distance_m, zone_for_distance
 from modules.object_detection.tracker import TrackGate
@@ -68,6 +73,7 @@ class ObjectDetector:
 
         self.model: Any = None
         self._error: str | None = None
+        self.last_inference_ms: float = 0.0
         self._load_model()
 
     def _load_model(self) -> None:
@@ -93,6 +99,7 @@ class ObjectDetector:
             return []
 
         h, w = frame.shape[:2]
+        t0 = time.perf_counter()
         try:
             results = self.model.track(
                 source=frame,
@@ -118,6 +125,8 @@ class ObjectDetector:
             except Exception as exc:
                 logger.warning(f"Detection failed: {exc}")
                 return []
+        finally:
+            self.last_inference_ms = round((time.perf_counter() - t0) * 1000.0, 1)
 
         if not results:
             return []
@@ -148,17 +157,24 @@ class ObjectDetector:
             norm_x = ((x1 + x2) / 2.0) / w
             norm_y = y2 / h
 
-            severity = "safe"
             in_critical = point_in_polygon(norm_x, norm_y, self.critical_zone)
             in_warning = point_in_polygon(norm_x, norm_y, self.warning_zone)
-
-            # Combine distance-based and visual polygon zone heuristics
             dist_severity = zone_for_distance(distance_m, self.warning_distance_m, self.critical_distance_m)
 
-            if in_critical or dist_severity == "danger":
+            # Spatial corridor risk assessment:
+            # - In critical zone (immediate stopping corridor ahead): direct danger
+            # - In warning zone (travel path ahead): danger if close, caution if medium
+            # - Outside corridor (sidewalk/oncoming peripheral lane): at most caution
+            if in_critical:
                 severity = "danger"
-            elif in_warning or dist_severity == "caution":
-                severity = "caution"
+            elif in_warning:
+                severity = "danger" if dist_severity == "danger" else "caution"
+            else:
+                # Outside main forward driving corridor
+                if dist_severity == "danger" and norm_y > 0.8:
+                    severity = "caution"  # Nearby peripheral object
+                else:
+                    severity = "safe"
 
             is_new_alert = False
             if track_id is not None:
@@ -175,6 +191,7 @@ class ObjectDetector:
                 "is_new_alert": is_new_alert,
                 "in_critical_zone": in_critical,
                 "in_warning_zone": in_warning,
+                "inference_ms": self.last_inference_ms,
             })
 
         return detections

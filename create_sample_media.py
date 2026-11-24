@@ -63,3 +63,4 @@ def generate_sample_road_video(output_path: Path, num_frames: int = 150) -> None
 
 if __name__ == "__main__":
     generate_sample_road_video(Path("data/sample_road.mp4"))
+

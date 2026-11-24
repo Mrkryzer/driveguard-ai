@@ -1,12 +1,18 @@
 # DriveGuard AI — One Safety Engine for Any Vehicle
 
+[![Competition](https://img.shields.io/badge/Competition-EMBERS'26%20National%20Expo-orange.svg)](file:///c:/Users/abhin/Downloads/miniprjrct/EMBERS26_TECHNICAL_REPORT.md)
 [![Python 3.11](https://img.shields.io/badge/Python-3.11.9-blue.svg)](https://www.python.org/)
 [![YOLOv8](https://img.shields.io/badge/Ultralytics-YOLOv8-green.svg)](https://github.com/ultralytics/ultralytics)
 [![MediaPipe Tasks](https://img.shields.io/badge/MediaPipe-Tasks%20Vision-orange.svg)](https://ai.google.dev/edge/mediapipe/solutions/guide)
 [![Streamlit](https://img.shields.io/badge/Dashboard-Streamlit-FF4B4B.svg)](https://streamlit.io/)
 [![SQLite WAL](https://img.shields.io/badge/Database-SQLite%20WAL-003B57.svg)](https://www.sqlite.org/)
 
-DriveGuard AI is an intelligent, edge-optimized multi-vehicle safety and driver-assistance platform. Engineered specifically to run smoothly on standard CPU systems (such as Intel Core i5 laptops and embedded vehicle edge computers), it unifies forward collision avoidance, road distress detection, driver alertness tracking, and cabin passenger safety into a single, cohesive engine.
+DriveGuard AI is an intelligent, edge-optimized multi-vehicle safety and driver-assistance platform prepared for the **EMBERS'26 National-Level Technical Project Expo**. Engineered specifically to run smoothly on standard CPU systems (such as Intel Core i5 laptops and embedded vehicle edge computers), it unifies forward collision avoidance, road distress detection, driver alertness tracking, and cabin passenger safety into a single, cohesive engine.
+
+> 📚 **Competition Deliverables:**  
+> - Detailed IEEE Engineering Paper: [EMBERS26_TECHNICAL_REPORT.md](file:///c:/Users/abhin/Downloads/miniprjrct/EMBERS26_TECHNICAL_REPORT.md)  
+> - 10-Minute Presentation & Jury Defense Script: [EMBERS26_VIVA_DEFENSE_GUIDE.md](file:///c:/Users/abhin/Downloads/miniprjrct/EMBERS26_VIVA_DEFENSE_GUIDE.md)  
+> - Empirical Benchmark & Validation Suite: `python test_benchmark.py`
 
 ---
 
@@ -126,12 +132,13 @@ streamlit run app.py
 Open your browser to: **`http://localhost:8501`**
 
 ### Dashboard Pages
-1. **Overview:** Fleet status cards, system health indicators, live module readiness, and real-time alert counters.
-2. **Live Dual-Camera Monitor:** Side-by-side Forward Road and Cabin feeds with live bounding boxes, distance tags, EAR/MAR gauges, and intrusion zones.
-3. **Interactive Route Map:** Dark-themed Folium map displaying vehicle GPS coordinates, live heading angle, GPS speed, and clickable past incident markers.
-4. **Incident Evidence Gallery:** Filterable database of past hazards with severity tags and high-resolution JPEG evidence snapshots.
-5. **Vehicle Profile Switcher:** One-click vehicle selector (Bus, Car, Truck, Two-Wheeler) with granular module toggles.
-6. **System Settings:** Calibration sliders for warning/critical distances, camera source selectors (Webcam index or Video file replay), and offline voice alert toggles with speaker test.
+1. **Executive Overview:** Executive status cards, system health indicators, live module readiness, and real-time alert counters.
+2. **Live Dual-Camera Monitor:** Side-by-side Forward Road and Cabin feeds with live bounding boxes, distance tags, EAR/MAR gauges, and quick demo mode toggles.
+3. **Module Workbench & Deep-Dive Inspector:** Isolated diagnostic evaluation tool for testing individual models on custom images/webcams with real measured latency, confidence scores, and mathematical explanations.
+4. **Interactive Route Map:** Dark-themed Folium map displaying vehicle GPS coordinates, live heading angle, GPS speed, and clickable past incident markers.
+5. **Incident Evidence Gallery:** Filterable database of past hazards with severity tags, high-resolution JPEG evidence snapshots, and one-click CSV export.
+6. **Vehicle Profile Switcher:** One-click vehicle selector (Bus, Car, Truck, Two-Wheeler) with granular module toggles.
+7. **System Settings:** Calibration sliders for warning/critical distances, camera source selectors (Webcam index or Video file replay), and offline voice alert toggles with speaker test.
 
 ---
 
@@ -191,3 +198,4 @@ miniprjrct/
 - **100% Local & Offline:** All video streams, inference, database records, and voice announcements run entirely on the local device.
 - **Zero Cloud Leakage:** No dependencies on Telegram, WhatsApp, email, or third-party cloud messaging APIs.
 - **Data Integrity:** Camera captures are stored locally in `snapshots/` only upon verified critical safety events.
+

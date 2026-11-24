@@ -3,13 +3,27 @@
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
+import time
 from typing import Any
+
+# Ensure Ultralytics isolates its runtime settings in workspace to avoid Windows sandbox EPERM
+os.environ.setdefault("YOLO_CONFIG_DIR", str(Path(__file__).resolve().parents[2] / ".yolo"))
 
 from modules.object_detection.distance_estimator import approximate_distance_m
 from modules.pothole_detection.speed_analyzer import severity_for_ttc, time_to_reach_s
 
 logger = logging.getLogger(__name__)
+
+# RDD2022 physical width priors (meters) for optical pin-hole distance calculation
+DISTRESS_WIDTH_PRIORS_M = {
+    "longitudinal crack": 0.8,
+    "transverse crack": 1.2,
+    "alligator crack": 1.0,
+    "pothole": 0.65,
+    "other": 0.50,
+}
 
 
 class PotholeDetector:
@@ -44,6 +58,7 @@ class PotholeDetector:
 
         self.model: Any = None
         self._error: str | None = None
+        self.last_inference_ms: float = 0.0
         self._load_model()
 
     def _load_model(self) -> None:
@@ -69,6 +84,7 @@ class PotholeDetector:
             return []
 
         h, w = frame.shape[:2]
+        t0 = time.perf_counter()
         try:
             results = self.model.predict(
                 source=frame,
@@ -79,6 +95,8 @@ class PotholeDetector:
         except Exception as exc:
             logger.warning(f"Pothole detection failed: {exc}")
             return []
+        finally:
+            self.last_inference_ms = round((time.perf_counter() - t0) * 1000.0, 1)
 
         if not results:
             return []
@@ -102,9 +120,10 @@ class PotholeDetector:
             if not is_pothole_match and "crack" not in label_lower and "pothole" not in label_lower:
                 continue
 
-            # Approximate distance
+            # Approximate distance using class-specific physical prior
+            prior_w = DISTRESS_WIDTH_PRIORS_M.get(label_lower, self.pothole_width_m)
             box_width_px = max(1.0, x2 - x1)
-            dist_w = approximate_distance_m(box_width_px, self.pothole_width_m, self.focal_length_px)
+            dist_w = approximate_distance_m(box_width_px, prior_w, self.focal_length_px)
 
             # Perspective ground distance: potholes appearing lower in the road view are closer
             ground_y = y2 / h
@@ -118,15 +137,19 @@ class PotholeDetector:
             ttc_s = time_to_reach_s(distance_m, max(5.0, speed_kmh))
             severity = severity_for_ttc(ttc_s, self.caution_ttc_s, self.danger_ttc_s)
 
+            hazard_type = "pothole" if "pothole" in label_lower else "road_crack"
+
             potholes.append({
-                "hazard_type": "pothole",
+                "hazard_type": hazard_type,
                 "label": raw_label,
+                "class_name": raw_label,
                 "confidence": round(conf, 3),
                 "box": [round(c, 1) for c in (x1, y1, x2, y2)],
                 "distance_m": round(distance_m, 1),
                 "speed_kmh": round(speed_kmh, 1),
                 "ttc_s": None if ttc_s is None else round(ttc_s, 2),
                 "severity": severity,
+                "inference_ms": self.last_inference_ms,
             })
 
         return potholes

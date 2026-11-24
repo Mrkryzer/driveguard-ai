@@ -3,9 +3,14 @@
 from __future__ import annotations
 
 import logging
+import os
+from pathlib import Path
 import threading
 import time
 from typing import Any
+
+# Ensure Ultralytics isolates its runtime settings in workspace to avoid Windows sandbox EPERM
+os.environ.setdefault("YOLO_CONFIG_DIR", str(Path(__file__).resolve().parents[1] / ".yolo"))
 
 import cv2
 import numpy as np
@@ -197,7 +202,7 @@ class SafetyEngine:
 
                 cv2.rectangle(image, (x1, y1), (x2, y2), color, 2)
                 ttc_str = f"{item['ttc_s']}s" if item["ttc_s"] is not None else "~"
-                tag = f"POTHOLE · {item['distance_m']}m (TTC {ttc_str})"
+                tag = f"{item.get('class_name', 'POTHOLE').upper()} · {item['distance_m']}m (TTC {ttc_str})"
                 cv2.putText(image, tag, (x1, max(20, y1 - 8)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 2, cv2.LINE_AA)
 
                 if self.alerts is not None and sev in ("danger", "caution"):

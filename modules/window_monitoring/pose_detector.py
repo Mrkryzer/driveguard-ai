@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
+import time
 from typing import Any
 
 import cv2
@@ -34,6 +35,7 @@ class PoseDetector:
         self.model_path = Path("models/pose_landmarker_lite.task")
         self.detector: Any = None
         self._error: str | None = None
+        self.last_inference_ms: float = 0.0
         self._init_detector()
 
     def _init_detector(self) -> None:
@@ -66,6 +68,7 @@ class PoseDetector:
             return []
 
         h, w = frame.shape[:2]
+        t0 = time.perf_counter()
         try:
             rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
             mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
@@ -73,6 +76,8 @@ class PoseDetector:
         except Exception as exc:
             logger.warning(f"Pose detection error: {exc}")
             return []
+        finally:
+            self.last_inference_ms = round((time.perf_counter() - t0) * 1000.0, 1)
 
         if not result.pose_landmarks:
             return []
@@ -105,6 +110,7 @@ class PoseDetector:
                     "region": list(head_hits)[0],
                     "severity": "danger",
                     "confidence": round(float(pose[0].presence or 0.8), 2),
+                    "inference_ms": self.last_inference_ms,
                 })
             # Hand outside window is caution/warning
             elif hand_hits:
@@ -114,6 +120,7 @@ class PoseDetector:
                     "region": list(hand_hits)[0],
                     "severity": "caution",
                     "confidence": round(float(pose[15].presence or 0.8), 2),
+                    "inference_ms": self.last_inference_ms,
                 })
 
         return hazards

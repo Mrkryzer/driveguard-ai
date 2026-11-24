@@ -25,17 +25,25 @@ def _render_forward_monitor(ctx) -> None:
     camera = cfg["cameras"]["forward"]
     settings = cfg["settings"]
 
-    col1, col2, col3 = st.columns([1, 1, 2])
+    col1, col2, col3, col4 = st.columns([1.2, 1, 1.5, 1.5])
     with col1:
         if st.button("Start Forward Camera", type="primary", key="btn_start_fwd"):
             error = ctx.engine.start_camera("forward")
             if error:
                 st.error(error)
     with col2:
-        if st.button("Stop Forward Camera", key="btn_stop_fwd"):
+        if st.button("Stop Camera", key="btn_stop_fwd"):
             ctx.engine.stop_camera("forward")
     with col3:
-        st.caption(f"Source mode: **{camera['mode']}** (device index: {camera['index']})")
+        if st.button("🎬 Quick Demo (Loop Video)", key="btn_fwd_demo"):
+            fresh_cfg = ctx.config.snapshot()
+            fresh_cfg["cameras"]["forward"]["mode"] = "video"
+            fresh_cfg["cameras"]["forward"]["video_path"] = "data/sample_road.mp4"
+            ctx.config.save(fresh_cfg)
+            ctx.engine.start_camera("forward")
+            st.rerun()
+    with col4:
+        st.caption(f"Source: **{camera['mode']}** | Target: `{camera.get('video_path') or camera.get('index')}`")
 
     _preview_forward(ctx)
 
@@ -87,17 +95,25 @@ def _render_cabin_monitor(ctx) -> None:
     camera = cfg["cameras"]["cabin"]
     drowsy_cfg = cfg["drowsiness_detection"]
 
-    col1, col2, col3 = st.columns([1, 1, 2])
+    col1, col2, col3, col4 = st.columns([1.2, 1, 1.5, 1.5])
     with col1:
         if st.button("Start Cabin Camera", type="primary", key="btn_start_cabin"):
             error = ctx.engine.start_camera("cabin")
             if error:
                 st.error(error)
     with col2:
-        if st.button("Stop Cabin Camera", key="btn_stop_cabin"):
+        if st.button("Stop Camera", key="btn_stop_cabin"):
             ctx.engine.stop_camera("cabin")
     with col3:
-        st.caption(f"Cabin mode: **{camera['mode']}** (device index: {camera['index']})")
+        if st.button("📷 Quick Switch: Webcam (idx 0)", key="btn_cabin_cam0"):
+            fresh_cfg = ctx.config.snapshot()
+            fresh_cfg["cameras"]["cabin"]["mode"] = "webcam"
+            fresh_cfg["cameras"]["cabin"]["index"] = 0
+            ctx.config.save(fresh_cfg)
+            ctx.engine.start_camera("cabin")
+            st.rerun()
+    with col4:
+        st.caption(f"Cabin mode: **{camera['mode']}** (index: {camera['index']})")
 
     _preview_cabin(ctx)
 

@@ -49,6 +49,7 @@ class FaceDetector:
         self.yawn_start: float | None = None
         self.last_ear: float | None = None
         self.last_mar: float | None = None
+        self.last_inference_ms: float = 0.0
 
         self._init_detector()
 
@@ -89,12 +90,15 @@ class FaceDetector:
             "landmarks": None,
             "eye_points": None,
             "mouth_points": None,
+            "inference_ms": 0.0,
+            "indicator_label": "No face detected in cabin frame",
         }
 
         if self.detector is None or frame is None:
             return default_result
 
         h, w = frame.shape[:2]
+        t0 = time.perf_counter()
         try:
             rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
             mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
@@ -102,6 +106,10 @@ class FaceDetector:
         except Exception as exc:
             logger.warning(f"Face landmark detection error: {exc}")
             return default_result
+        finally:
+            self.last_inference_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+
+        default_result["inference_ms"] = self.last_inference_ms
 
         if not result.face_landmarks:
             # Face not in view: reset accumulators
@@ -162,6 +170,16 @@ class FaceDetector:
         else:
             self.yawn_start = None
 
+        # Format descriptive fatigue indicator (distinguishing visual proxy from medical diagnosis)
+        if severity == "danger":
+            indicator_label = f"Visual Fatigue Warning: Eye closure sustained >= {self.ear_close_seconds}s"
+        elif severity == "caution" and hazard_type == "drowsiness":
+            indicator_label = f"Visual Fatigue Notice: Eye closure sustained >= {round(self.ear_close_seconds * 0.6, 1)}s"
+        elif severity == "caution" and hazard_type == "yawning":
+            indicator_label = f"Visual Fatigue Notice: Mouth aperture sustained >= {self.yawn_seconds}s"
+        else:
+            indicator_label = "Visual Alertness: Normal (EAR/MAR within baseline)"
+
         return {
             "face_detected": True,
             "ear": None if ear is None else round(ear, 3),
@@ -170,8 +188,10 @@ class FaceDetector:
             "yawn_duration_s": round(yawn_duration, 2),
             "severity": severity,
             "hazard_type": hazard_type,
+            "indicator_label": indicator_label,
             "landmarks": coords,
             "eye_points": {"left": left_pts, "right": right_pts},
             "mouth_points": [m_left, m_right, m_top, m_bottom],
+            "inference_ms": self.last_inference_ms,
         }
 
