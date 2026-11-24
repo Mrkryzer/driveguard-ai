@@ -94,3 +94,4 @@
 ### Q6: "Can you demonstrate how your system handles different vehicle types right now?"
 > **Strong Defense:**  
 > "Yes, immediately! In our dashboard under **Vehicle Profiles**, we can switch from **Bus** to **Two-Wheeler / Auto**. The engine instantly updates its configuration matrix in memory: passenger window monitoring and cabin face tracking are cleanly deactivated because two-wheelers lack enclosed passenger cabins, while forward obstacle and pothole avoidance remain at peak sensitivity. No application restart is required."
+

@@ -190,3 +190,4 @@ All benchmarks were recorded on a standard test platform:
 - **Stereo Depth Fusion:** Integrating dual-baseline stereo cameras or OAK-D spatial depth cameras for millimeter-accurate 3D point cloud ground mapping.
 - **CAN Bus Integration:** Direct interfacing with standard OBD-II / J1939 CAN vehicle networks for physical brake pedal, steering angle, and wheel speed transducer telemetry.
 - **Fleet V2X Cooperative Awareness:** Lightweight encrypted local mesh broadcasting (DSRC / C-V2X) allowing leading vehicles to relay road distress coordinates to following vehicles.
+

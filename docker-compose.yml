@@ -1,0 +1,16 @@
+version: '3.8'
+
+services:
+  driveguard:
+    build: .
+    container_name: driveguard-ai
+    ports:
+      - "8501:8501"
+    restart: unless-stopped
+    volumes:
+      - ./data:/app/data
+      - ./snapshots:/app/snapshots
+      - ./config.yaml:/app/config.yaml
+    environment:
+      - PYTHONUNBUFFERED=1
+      - YOLO_CONFIG_DIR=/app/.yolo
