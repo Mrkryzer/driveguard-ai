@@ -115,22 +115,28 @@ class SafetyEngine:
             return base
 
         with self._lock:
-            if role == "forward":
-                if base["frames"] != self._last_forward_frame_id:
-                    annotated, hazards = self._process_forward(raw_frame)
-                    self._latest_forward_annotated = annotated
-                    self._latest_forward_hazards = hazards
-                    self._last_forward_frame_id = base["frames"]
-                base["annotated"] = self._latest_forward_annotated
-                base["hazards"] = self._latest_forward_hazards
-            else:
-                if base["frames"] != self._last_cabin_frame_id:
-                    annotated, hazards = self._process_cabin(raw_frame)
-                    self._latest_cabin_annotated = annotated
-                    self._latest_cabin_hazards = hazards
-                    self._last_cabin_frame_id = base["frames"]
-                base["annotated"] = self._latest_cabin_annotated
-                base["hazards"] = self._latest_cabin_hazards
+            try:
+                if role == "forward":
+                    if base["frames"] != self._last_forward_frame_id:
+                        annotated, hazards = self._process_forward(raw_frame)
+                        self._latest_forward_annotated = annotated
+                        self._latest_forward_hazards = hazards
+                        self._last_forward_frame_id = base["frames"]
+                    base["annotated"] = self._latest_forward_annotated
+                    base["hazards"] = self._latest_forward_hazards
+                else:
+                    if base["frames"] != self._last_cabin_frame_id:
+                        annotated, hazards = self._process_cabin(raw_frame)
+                        self._latest_cabin_annotated = annotated
+                        self._latest_cabin_hazards = hazards
+                        self._last_cabin_frame_id = base["frames"]
+                    base["annotated"] = self._latest_cabin_annotated
+                    base["hazards"] = self._latest_cabin_hazards
+            except Exception as exc:
+                logger.error(f"[SafetyEngine] Error processing {role} camera frame: {exc}", exc_info=True)
+                print(f"[DriveGuard CRASH GUARD] SafetyEngine {role} frame error: {exc}")
+                base["annotated"] = raw_frame
+                base["hazards"] = []
 
         return base
 
@@ -159,65 +165,73 @@ class SafetyEngine:
 
         # 1. Surrounding Object Detection
         if modules_cfg.get("object_detection", True):
-            obj_results = self.object_detector.detect(frame)
-            for item in obj_results:
-                hazards.append(item)
-                box = item["box"]
-                x1, y1, x2, y2 = int(box[0]), int(box[1]), int(box[2]), int(box[3])
-                sev = item["severity"]
-                color = (0, 0, 255) if sev == "danger" else ((0, 215, 255) if sev == "caution" else (0, 255, 0))
+            try:
+                obj_results = self.object_detector.detect(frame)
+                for item in obj_results:
+                    hazards.append(item)
+                    box = item["box"]
+                    x1, y1, x2, y2 = int(box[0]), int(box[1]), int(box[2]), int(box[3])
+                    sev = item["severity"]
+                    color = (0, 0, 255) if sev == "danger" else ((0, 215, 255) if sev == "caution" else (0, 255, 0))
 
-                # Draw bounding box
-                cv2.rectangle(image, (x1, y1), (x2, y2), color, 2)
+                    # Draw bounding box
+                    cv2.rectangle(image, (x1, y1), (x2, y2), color, 2)
 
-                # Label text
-                dist_str = f"{item['distance_m']}m" if item["distance_m"] is not None else "~"
-                tag = f"{item['class_name']} · {dist_str}"
-                cv2.putText(image, tag, (x1, max(20, y1 - 8)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 2, cv2.LINE_AA)
+                    # Label text
+                    dist_str = f"{item['distance_m']}m" if item["distance_m"] is not None else "~"
+                    tag = f"{item['class_name']} · {dist_str}"
+                    cv2.putText(image, tag, (x1, max(20, y1 - 8)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 2, cv2.LINE_AA)
 
-                # Dispatch alert if danger/caution
-                if self.alerts is not None and sev in ("danger", "caution"):
-                    self.alerts.dispatch_hazard(
-                        hazard_type=item["hazard_type"],
-                        severity=sev,
-                        vehicle_profile=vehicle_profile,
-                        cooldown_s=float(cooldowns.get("object", 8)),
-                        voice_enabled=voice_enabled,
-                        confidence=item["confidence"],
-                        details={"distance_m": item["distance_m"], "class": item["class_name"]},
-                        frame=frame,
-                        gps=gps_state,
-                        track_id=item.get("track_id"),
-                    )
+                    # Dispatch alert if danger/caution
+                    if self.alerts is not None and sev in ("danger", "caution"):
+                        self.alerts.dispatch_hazard(
+                            hazard_type=item["hazard_type"],
+                            severity=sev,
+                            vehicle_profile=vehicle_profile,
+                            cooldown_s=float(cooldowns.get("object", 8)),
+                            voice_enabled=voice_enabled,
+                            confidence=item["confidence"],
+                            details={"distance_m": item["distance_m"], "class": item["class_name"]},
+                            frame=frame,
+                            gps=gps_state,
+                            track_id=item.get("track_id"),
+                        )
+            except Exception as exc:
+                logger.error(f"[ObjectDetection] Frame processing error: {exc}", exc_info=True)
+                print(f"[DriveGuard CRASH GUARD] Object Detection failed on frame: {exc}")
 
         # 2. Pothole & Road Distress Detection
         if modules_cfg.get("pothole_detection", True):
-            pothole_results = self.pothole_detector.detect(frame, speed_kmh=speed_kmh)
-            for item in pothole_results:
-                hazards.append(item)
-                box = item["box"]
-                x1, y1, x2, y2 = int(box[0]), int(box[1]), int(box[2]), int(box[3])
-                sev = item["severity"]
-                color = (0, 0, 255) if sev == "danger" else (0, 165, 255)
+            try:
+                pothole_results = self.pothole_detector.detect(frame, speed_kmh=speed_kmh)
+                for item in pothole_results:
+                    hazards.append(item)
+                    box = item["box"]
+                    x1, y1, x2, y2 = int(box[0]), int(box[1]), int(box[2]), int(box[3])
+                    sev = item["severity"]
+                    color = (0, 0, 255) if sev == "danger" else (0, 165, 255)
 
-                cv2.rectangle(image, (x1, y1), (x2, y2), color, 2)
-                ttc_str = f"{item['ttc_s']}s" if item["ttc_s"] is not None else "~"
-                tag = f"{item.get('class_name', 'POTHOLE').upper()} · {item['distance_m']}m (TTC {ttc_str})"
-                cv2.putText(image, tag, (x1, max(20, y1 - 8)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 2, cv2.LINE_AA)
+                    cv2.rectangle(image, (x1, y1), (x2, y2), color, 2)
+                    ttc_str = f"{item['ttc_s']}s" if item["ttc_s"] is not None else "~"
+                    tag = f"{item.get('class_name', 'POTHOLE').upper()} · {item['distance_m']}m (TTC {ttc_str})"
+                    cv2.putText(image, tag, (x1, max(20, y1 - 8)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 2, cv2.LINE_AA)
 
-                if self.alerts is not None and sev in ("danger", "caution"):
-                    self.alerts.dispatch_hazard(
-                        hazard_type="pothole",
-                        severity=sev,
-                        vehicle_profile=vehicle_profile,
-                        cooldown_s=float(cooldowns.get("pothole", 6)),
-                        voice_enabled=voice_enabled,
-                        confidence=item["confidence"],
-                        details={"distance_m": item["distance_m"], "ttc_s": item["ttc_s"], "speed_kmh": speed_kmh},
-                        frame=frame,
-                        gps=gps_state,
-                        speed_kmh=speed_kmh,
-                    )
+                    if self.alerts is not None and sev in ("danger", "caution"):
+                        self.alerts.dispatch_hazard(
+                            hazard_type="pothole",
+                            severity=sev,
+                            vehicle_profile=vehicle_profile,
+                            cooldown_s=float(cooldowns.get("pothole", 6)),
+                            voice_enabled=voice_enabled,
+                            confidence=item["confidence"],
+                            details={"distance_m": item["distance_m"], "ttc_s": item["ttc_s"], "speed_kmh": speed_kmh},
+                            frame=frame,
+                            gps=gps_state,
+                            speed_kmh=speed_kmh,
+                        )
+            except Exception as exc:
+                logger.error(f"[PotholeDetection] Frame processing error: {exc}", exc_info=True)
+                print(f"[DriveGuard CRASH GUARD] Pothole Detection failed on frame: {exc}")
 
         return image, hazards
 
@@ -241,72 +255,80 @@ class SafetyEngine:
 
         # 1. Driver Drowsiness & Yawn Detection
         if modules_cfg.get("drowsiness_detection", True):
-            drowsy_result = self.face_detector.analyze(frame)
-            if drowsy_result["face_detected"]:
-                # Draw eye landmarks
-                eyes = drowsy_result.get("eye_points") or {}
-                for eye_pts in (eyes.get("left") or []) + (eyes.get("right") or []):
-                    cv2.circle(image, (int(eye_pts[0]), int(eye_pts[1])), 2, (0, 255, 255), -1)
+            try:
+                drowsy_result = self.face_detector.analyze(frame)
+                if drowsy_result["face_detected"]:
+                    # Draw eye landmarks
+                    eyes = drowsy_result.get("eye_points") or {}
+                    for eye_pts in (eyes.get("left") or []) + (eyes.get("right") or []):
+                        cv2.circle(image, (int(eye_pts[0]), int(eye_pts[1])), 2, (0, 255, 255), -1)
 
-                # Draw mouth landmarks
-                for m_pt in drowsy_result.get("mouth_points") or []:
-                    cv2.circle(image, (int(m_pt[0]), int(m_pt[1])), 2, (255, 120, 0), -1)
+                    # Draw mouth landmarks
+                    for m_pt in drowsy_result.get("mouth_points") or []:
+                        cv2.circle(image, (int(m_pt[0]), int(m_pt[1])), 2, (255, 120, 0), -1)
 
-                ear_val = drowsy_result.get("ear")
-                mar_val = drowsy_result.get("mar")
-                sev = drowsy_result.get("severity", "safe")
-                hazard_type = drowsy_result.get("hazard_type")
+                    ear_val = drowsy_result.get("ear")
+                    mar_val = drowsy_result.get("mar")
+                    sev = drowsy_result.get("severity", "safe")
+                    hazard_type = drowsy_result.get("hazard_type")
 
-                # Status Banner
-                stat_text = f"EAR: {ear_val} | MAR: {mar_val} | State: {sev.upper()}"
-                cv2.putText(image, stat_text, (20, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0) if sev == "safe" else (0, 0, 255), 2)
+                    # Status Banner
+                    stat_text = f"EAR: {ear_val} | MAR: {mar_val} | State: {sev.upper()}"
+                    cv2.putText(image, stat_text, (20, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0) if sev == "safe" else (0, 0, 255), 2)
 
-                if hazard_type and sev in ("danger", "caution"):
-                    hazards.append({
-                        "hazard_type": hazard_type,
-                        "severity": sev,
-                        "ear": ear_val,
-                        "mar": mar_val,
-                        "closed_duration_s": drowsy_result.get("closed_duration_s"),
-                    })
-                    if self.alerts is not None:
-                        self.alerts.dispatch_hazard(
-                            hazard_type=hazard_type,
-                            severity=sev,
-                            vehicle_profile=vehicle_profile,
-                            cooldown_s=float(cooldowns.get("drowsiness", 12)),
-                            voice_enabled=voice_enabled,
-                            confidence=0.9,
-                            ear=ear_val,
-                            mar=mar_val,
-                            details={"closed_duration_s": drowsy_result.get("closed_duration_s")},
-                            frame=frame,
-                        )
+                    if hazard_type and sev in ("danger", "caution"):
+                        hazards.append({
+                            "hazard_type": hazard_type,
+                            "severity": sev,
+                            "ear": ear_val,
+                            "mar": mar_val,
+                            "closed_duration_s": drowsy_result.get("closed_duration_s"),
+                        })
+                        if self.alerts is not None:
+                            self.alerts.dispatch_hazard(
+                                hazard_type=hazard_type,
+                                severity=sev,
+                                vehicle_profile=vehicle_profile,
+                                cooldown_s=float(cooldowns.get("drowsiness", 12)),
+                                voice_enabled=voice_enabled,
+                                confidence=0.9,
+                                ear=ear_val,
+                                mar=mar_val,
+                                details={"closed_duration_s": drowsy_result.get("closed_duration_s")},
+                                frame=frame,
+                            )
+            except Exception as exc:
+                logger.error(f"[DrowsinessDetection] Frame processing error: {exc}", exc_info=True)
+                print(f"[DriveGuard CRASH GUARD] Drowsiness Detection failed on frame: {exc}")
 
         # 2. Passenger Window Hazard Monitoring
         if modules_cfg.get("window_monitoring", True):
-            pose_hazards = self.pose_detector.analyze(frame)
-            for hazard in pose_hazards:
-                hazards.append(hazard)
-                h_type = hazard["hazard_type"]
-                sev = hazard["severity"]
-                region = hazard.get("region", "window")
+            try:
+                pose_hazards = self.pose_detector.analyze(frame)
+                for hazard in pose_hazards:
+                    hazards.append(hazard)
+                    h_type = hazard["hazard_type"]
+                    sev = hazard["severity"]
+                    region = hazard.get("region", "window")
 
-                # Banner warning on image
-                msg = f"WINDOW HAZARD: {h_type.upper()} IN {region.upper()}"
-                cv2.putText(image, msg, (20, h - 25), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
+                    # Banner warning on image
+                    msg = f"WINDOW HAZARD: {h_type.upper()} IN {region.upper()}"
+                    cv2.putText(image, msg, (20, h - 25), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
 
-                if self.alerts is not None:
-                    self.alerts.dispatch_hazard(
-                        hazard_type=h_type,
-                        severity=sev,
-                        vehicle_profile=vehicle_profile,
-                        cooldown_s=float(cooldowns.get("window", 8)),
-                        voice_enabled=voice_enabled,
-                        confidence=hazard.get("confidence", 0.85),
-                        details={"region": region, "person": hazard.get("person_idx", 0)},
-                        frame=frame,
-                    )
+                    if self.alerts is not None:
+                        self.alerts.dispatch_hazard(
+                            hazard_type=h_type,
+                            severity=sev,
+                            vehicle_profile=vehicle_profile,
+                            cooldown_s=float(cooldowns.get("window", 8)),
+                            voice_enabled=voice_enabled,
+                            confidence=hazard.get("confidence", 0.85),
+                            details={"region": region, "person": hazard.get("person_idx", 0)},
+                            frame=frame,
+                        )
+            except Exception as exc:
+                logger.error(f"[WindowMonitoring] Frame processing error: {exc}", exc_info=True)
+                print(f"[DriveGuard CRASH GUARD] Window Monitoring failed on frame: {exc}")
 
         return image, hazards
 
