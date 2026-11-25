@@ -47,9 +47,13 @@ class ConfigManager:
             self.data = loaded
             return copy.deepcopy(self.data)
 
-    def save(self) -> None:
+    def save(self, data: dict | None = None) -> None:
         with self._lock:
-            self._validate(self.data)
+            if data is not None:
+                self._validate(data)
+                self.data = copy.deepcopy(data)
+            else:
+                self._validate(self.data)
             self.path.parent.mkdir(parents=True, exist_ok=True)
             temporary = self.path.with_suffix(".yaml.tmp")
             with temporary.open("w", encoding="utf-8") as handle:
