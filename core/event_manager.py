@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 from database.db import Database
 from database.models import row_to_dict, utc_now
@@ -192,6 +193,27 @@ class EventManager:
         with self.database.connect() as connection:
             rows = connection.execute(query, parameters).fetchall()
         return [row_to_dict(row) for row in rows]
+
+    def clear_history(self, delete_snapshots: bool = True) -> int:
+        """Erase all recorded detection, pothole, and driver events and associated snapshots."""
+        with self.database.connect() as connection:
+            c1 = connection.execute("DELETE FROM detection_events;").rowcount
+            c2 = connection.execute("DELETE FROM pothole_events;").rowcount
+            c3 = connection.execute("DELETE FROM driver_events;").rowcount
+            connection.commit()
+            connection.execute("VACUUM;")
+        total_deleted = max(0, c1) + max(0, c2) + max(0, c3)
+
+        if delete_snapshots:
+            snap_dir = Path("snapshots")
+            if snap_dir.exists():
+                for ext in ("*.jpg", "*.jpeg", "*.png"):
+                    for p in snap_dir.glob(ext):
+                        try:
+                            p.unlink()
+                        except Exception:
+                            pass
+        return total_deleted
 
     def _insert(self, sql: str, parameters: tuple) -> int:
         with self.database.connect() as connection:

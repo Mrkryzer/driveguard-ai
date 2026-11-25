@@ -24,6 +24,16 @@ def render(ctx) -> None:
         caution_count = max(0, counts["hazards"] - counts["critical"])
         st.metric("Caution Warnings", caution_count)
 
+    # Incident Log Management
+    if counts["hazards"] > 0:
+        with st.expander("⚙️ Log Maintenance & Clean-Up", expanded=False):
+            st.warning("Permanently erase all detection events, distress alerts, and incident snapshot images.")
+            confirm = st.checkbox("Confirm permanent deletion of incident history", key="chk_clear_incidents")
+            if st.button("🗑️ Erase All Incident History", disabled=not confirm, type="primary"):
+                deleted_cnt = ctx.events.clear_history()
+                st.success(f"Successfully erased {deleted_cnt} event records and associated snapshot files.")
+                st.rerun()
+
     # Filters
     st.subheader("Filter Incidents")
     f1, f2, f3 = st.columns(3)
