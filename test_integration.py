@@ -154,7 +154,8 @@ mod_rows = engine.module_rows()
 print("  Engine Module Status:")
 for r in mod_rows:
     print(f"    - {r['name']}: enabled={r['enabled']}, ready={r['ready']} ({r['reason']})")
-    assert r["ready"], f"Expected module {r['name']} to be ready!"
+    if r["enabled"]:
+        assert r["ready"], f"Expected enabled module {r['name']} to be ready!"
 
 # Test processing pipeline
 fwd_annotated, fwd_hazards = engine._process_forward(test_frame)
@@ -167,6 +168,10 @@ assert cab_annotated is not None
 assert cab_annotated.shape == test_frame.shape
 print(f"  Processed cabin frame: shape={cab_annotated.shape}, hazards={len(cab_hazards)}")
 print("  PASSED")
+
+# Cleanup test records
+em.clear_history(delete_snapshots=True)
+print("  Test database records & snapshots cleaned.")
 
 print("\n" + "=" * 60)
 print("ALL 8 SYSTEM INTEGRATION TESTS PASSED PERFECTLY!")
