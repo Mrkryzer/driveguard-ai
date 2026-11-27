@@ -247,12 +247,6 @@ class SafetyEngine:
 
         hazards = []
 
-        # Draw Window Boundary Regions
-        wm_cfg = cfg.get("window_monitoring", {})
-        regions = wm_cfg.get("regions", {})
-        for r_name, r_poly in regions.items():
-            draw_polygon(image, r_poly, (255, 120, 120), f"Window ({r_name})")
-
         # 1. Driver Drowsiness & Yawn Detection
         if modules_cfg.get("drowsiness_detection", True):
             try:
@@ -361,25 +355,22 @@ class SafetyEngine:
                 print(f"[DriveGuard CRASH GUARD] Drowsiness Detection failed on frame: {exc}")
 
         # 2. Passenger Window Hazard Monitoring
+        pose_hazards = []
         if modules_cfg.get("window_monitoring", True):
             try:
-                pose_hazards = self.pose_detector.analyze(frame)
+                pose_hazards = self.pose_detector.analyze(frame, draw_image=image)
                 for hazard in pose_hazards:
                     hazards.append(hazard)
                     h_type = hazard["hazard_type"]
                     sev = hazard["severity"]
                     region = hazard.get("region", "window")
 
-                    # Banner warning on image
-                    msg = f"WINDOW HAZARD: {h_type.upper()} IN {region.upper()}"
-                    cv2.putText(image, msg, (20, h - 25), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
-
                     if self.alerts is not None:
                         self.alerts.dispatch_hazard(
                             hazard_type=h_type,
                             severity=sev,
                             vehicle_profile=vehicle_profile,
-                            cooldown_s=float(cooldowns.get("window", 8)),
+                            cooldown_s=float(cooldowns.get("window", 4)),
                             voice_enabled=voice_enabled,
                             confidence=hazard.get("confidence", 0.85),
                             details={"region": region, "person": hazard.get("person_idx", 0)},
@@ -388,6 +379,13 @@ class SafetyEngine:
             except Exception as exc:
                 logger.error(f"[WindowMonitoring] Frame processing error: {exc}", exc_info=True)
                 print(f"[DriveGuard CRASH GUARD] Window Monitoring failed on frame: {exc}")
+        else:
+            # Draw inactive/safe window guide regions when module is turned off
+            self.pose_detector._draw_window_regions(image, active_regions=set())
+
+        if hasattr(self, "last_cabin_telemetry") and isinstance(self.last_cabin_telemetry, dict):
+            self.last_cabin_telemetry["window_intrusions"] = len(pose_hazards)
+            self.last_cabin_telemetry["window_hazards"] = pose_hazards
 
         return image, hazards
 

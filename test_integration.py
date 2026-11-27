@@ -112,6 +112,23 @@ assert ready, f"Pose detector failed to report ready: {reason}"
 pose_res = pose_det.analyze(blank_frame)
 assert isinstance(pose_res, list)
 print(f"  Pose analyze on blank frame: intrusions={len(pose_res)}")
+
+# Verify passenger intrusion detections on cabin test video
+cap_test = cv2.VideoCapture("mobile/sample_cabin.mp4")
+cap_test.set(cv2.CAP_PROP_POS_FRAMES, 65)
+ret_hand, f_hand = cap_test.read()
+if ret_hand and f_hand is not None:
+    hand_hazards = pose_det.analyze(f_hand)
+    assert any(h["hazard_type"] == "window_hand" for h in hand_hazards), "Failed to detect hand intrusion!"
+    print(f"  Passenger Hand Intrusion verified: {hand_hazards[0]['hazard_type']} in {hand_hazards[0]['region']}")
+
+cap_test.set(cv2.CAP_PROP_POS_FRAMES, 105)
+ret_head, f_head = cap_test.read()
+if ret_head and f_head is not None:
+    head_hazards = pose_det.analyze(f_head)
+    assert any(h["hazard_type"] == "window_head" for h in head_hazards), "Failed to detect head intrusion!"
+    print(f"  Passenger Head Intrusion verified: {head_hazards[0]['hazard_type']} in {head_hazards[0]['region']}")
+cap_test.release()
 print("  PASSED")
 
 # 7. AlertManager & Local Snapshots

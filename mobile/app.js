@@ -58,6 +58,11 @@ const dom = {
   hudPerclos: document.getElementById("hud-perclos"),
   hudPose: document.getElementById("hud-pose"),
   cabinPcContainer: document.getElementById("cabin-pc-container"),
+  cabinScenarioPills: document.getElementById("cabin-scenario-pills"),
+  btnTestHand: document.getElementById("btn-test-hand"),
+  btnTestHead: document.getElementById("btn-test-head"),
+  btnTestMicrosleep: document.getElementById("btn-test-microsleep"),
+  btnTestNormal: document.getElementById("btn-test-normal"),
   roadTelemetryCard: document.getElementById("road-telemetry-card"),
   pcCabinFps: document.getElementById("pc-cabin-fps"),
   pcDriverBox: document.getElementById("pc-driver-box"),
@@ -200,8 +205,9 @@ function switchMonitoringMode(role) {
     if (dom.btnModeRoad) dom.btnModeRoad.classList.remove("active");
     if (dom.hudModePill) dom.hudModePill.innerText = "CABIN DMS";
     if (dom.cabinPcContainer) dom.cabinPcContainer.style.display = "block";
+    if (dom.cabinScenarioPills) dom.cabinScenarioPills.style.display = "flex";
     if (dom.roadTelemetryCard) dom.roadTelemetryCard.style.display = "none";
-    if (dom.btnLoopDemo) dom.btnLoopDemo.innerText = "🎬 Run Demo Video Loop (Cabin Driver)";
+    if (dom.btnLoopDemo) dom.btnLoopDemo.innerText = "🎬 Run Demo Video Loop (Cabin Driver & Passenger)";
   } else {
     state.currentRole = "forward";
     state.facingMode = "environment"; // Road obstacle monitoring uses rear camera
@@ -209,6 +215,7 @@ function switchMonitoringMode(role) {
     if (dom.btnModeCabin) dom.btnModeCabin.classList.remove("active", "cabin");
     if (dom.hudModePill) dom.hudModePill.innerText = "ROAD CAM";
     if (dom.cabinPcContainer) dom.cabinPcContainer.style.display = "none";
+    if (dom.cabinScenarioPills) dom.cabinScenarioPills.style.display = "none";
     if (dom.roadTelemetryCard) dom.roadTelemetryCard.style.display = "block";
     if (dom.btnLoopDemo) dom.btnLoopDemo.innerText = "🎬 Run Demo Video Loop (Road Obstacles)";
   }
@@ -252,6 +259,23 @@ function setupCameraControls() {
 
   dom.btnLoopDemo.addEventListener("click", toggleLoopDemo);
   dom.btnClearHistory.addEventListener("click", clearIncidentHistory);
+
+  if (dom.btnTestHand) {
+    dom.btnTestHand.addEventListener("click", () => triggerCabinTestScenario("hand"));
+  }
+  if (dom.btnTestHead) {
+    dom.btnTestHead.addEventListener("click", () => triggerCabinTestScenario("head"));
+  }
+  if (dom.btnTestMicrosleep) {
+    dom.btnTestMicrosleep.addEventListener("click", () => triggerCabinTestScenario("microsleep"));
+  }
+  if (dom.btnTestNormal) {
+    dom.btnTestNormal.addEventListener("click", () => triggerCabinTestScenario("normal"));
+  }
+
+  // Audio & Speech unlock listeners for mobile browser security requirements
+  document.addEventListener("touchstart", unlockAudioAndSpeech, { once: true });
+  document.addEventListener("click", unlockAudioAndSpeech, { once: true });
 }
 
 async function startCamera() {
@@ -342,13 +366,45 @@ function startFrameTransmission() {
   }, 85);
 }
 
-// --- Audio Chime Synthesizer (Web Audio API) ---
+// --- Audio Chime & Automotive Voice Alert Synthesizer ---
 let audioCtx = null;
 let lastChimeTime = 0;
+const lastSpokenTimes = {};
+let speechSynthUnlocked = false;
+
+const SPOKEN_ALERTS = {
+  window_head: "Danger! Passenger head outside window!",
+  window_hand: "Warning! Hand detected outside window!",
+  micro_sleep: "Danger! Wake up! Micro sleep detected! Eyes on the road!",
+  head_nod: "Danger! Head drop detected! Wake up!",
+  drowsiness: "Wake up! Driver drowsiness detected!",
+  yawning: "Caution! Frequent yawning detected. Consider a rest stop.",
+  distraction: "Caution! Driver inattention, look ahead!",
+  pothole: "Caution! Road distress ahead.",
+  vehicle_approaching: "Warning! Collision hazard ahead!",
+};
+
+function unlockAudioAndSpeech() {
+  if (speechSynthUnlocked) return;
+  speechSynthUnlocked = true;
+  try {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+    if ("speechSynthesis" in window) {
+      const silent = new SpeechSynthesisUtterance("");
+      silent.volume = 0.01;
+      window.speechSynthesis.speak(silent);
+    }
+  } catch (e) {}
+}
 
 function playAudioChime(level) {
   const now = Date.now();
-  if (now - lastChimeTime < 2500) return;
+  if (now - lastChimeTime < 2200) return;
   lastChimeTime = now;
 
   try {
@@ -383,6 +439,33 @@ function playAudioChime(level) {
   }
 }
 
+function speakVoiceAlert(hazardKey, customText = null, isDanger = false) {
+  const now = Date.now();
+  const cooldownMs = isDanger ? 3500 : 5000;
+  const lastTime = lastSpokenTimes[hazardKey] || 0;
+  if (now - lastTime < cooldownMs) return;
+  lastSpokenTimes[hazardKey] = now;
+
+  playAudioChime(isDanger ? "danger" : "caution");
+
+  if (!("speechSynthesis" in window)) return;
+
+  const phrase = customText || SPOKEN_ALERTS[hazardKey];
+  if (!phrase) return;
+
+  try {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(phrase);
+    utterance.rate = 1.05;
+    utterance.pitch = 1.0;
+    utterance.volume = 1.0;
+    utterance.lang = "en-US";
+    window.speechSynthesis.speak(utterance);
+  } catch (err) {
+    console.warn("Speech synthesis error:", err);
+  }
+}
+
 // --- 8. Detection Overlay Rendering ---
 function handleDetections(data) {
   state.fps = data.fps || 0;
@@ -393,8 +476,35 @@ function handleDetections(data) {
   dom.hudLatency.innerText = `${state.latencyMs.toFixed(1)} ms`;
   dom.hudDetCount.innerText = data.total_count || 0;
 
-  if (data.hazard_level === "danger" || data.hazard_level === "caution") {
-    playAudioChime(data.hazard_level);
+  const hazards = data.hazards || [];
+  const windowHazards = hazards.filter((h) => String(h.hazard_type).includes("window"));
+  const drowsyHazards = hazards.filter((h) => ["drowsiness", "yawning", "distraction"].includes(h.hazard_type));
+
+  // Voice Alert & Chime Dispatch (1:1 Match with PC System)
+  if (windowHazards.length > 0) {
+    const isHead = windowHazards.some((h) => h.hazard_type === "window_head");
+    speakVoiceAlert(isHead ? "window_head" : "window_hand", null, isHead);
+  } else if (drowsyHazards.length > 0) {
+    const topDh = drowsyHazards[0];
+    const cause = topDh.primary_cause || "";
+    if (cause === "MICRO_SLEEP") {
+      speakVoiceAlert("micro_sleep", null, true);
+    } else if (cause === "HEAD_NOD_OFF") {
+      speakVoiceAlert("head_nod", null, true);
+    } else if (topDh.hazard_type === "yawning" || cause === "PROLONGED_YAWN") {
+      speakVoiceAlert("yawning", null, false);
+    } else if (cause.includes("LOOKING_AWAY") || topDh.hazard_type === "distraction") {
+      speakVoiceAlert("distraction", null, false);
+    } else {
+      speakVoiceAlert("drowsiness", null, topDh.severity === "danger");
+    }
+  } else if (data.hazard_level === "danger" || data.hazard_level === "caution") {
+    const roadHaz = hazards[0];
+    if (roadHaz && roadHaz.hazard_type === "pothole") {
+      speakVoiceAlert("pothole", null, false);
+    } else {
+      speakVoiceAlert("vehicle_approaching", null, data.hazard_level === "danger");
+    }
   }
 
   // Update PC-Matched Cabin Monitor Metrics
@@ -436,23 +546,33 @@ function handleDetections(data) {
     }
 
     // Passenger window intrusion state (exact PC match)
-    const windowHazards = (data.hazards || []).filter((h) => String(h.hazard_type).includes("window"));
     if (dom.pcWindowBox && dom.pcWindowState) {
       if (windowHazards.length > 0) {
+        const isHead = windowHazards.some((h) => h.hazard_type === "window_head");
         dom.pcWindowBox.className = "pc-status-box danger";
-        dom.pcWindowState.innerText = `HAZARD: ${windowHazards.length} Intrusion(s)`;
+        dom.pcWindowState.innerText = `${isHead ? "CRITICAL HEAD" : "HAND"} INTRUSION: ${windowHazards.length}`;
+        dom.pcWindowBox.style.borderColor = "var(--accent-red)";
       } else {
         dom.pcWindowBox.className = "pc-status-box success";
         dom.pcWindowState.innerText = "Windows Secure";
+        dom.pcWindowBox.style.borderColor = "rgba(0, 230, 118, 0.35)";
       }
     }
   }
 
-  updateAlertBadge(data.hazard_level, data.danger_count, data.caution_count);
+  updateAlertBadge(data.hazard_level, data.danger_count, data.caution_count, windowHazards);
   renderCanvasOverlays(data.hazards || [], dom.canvas.width, dom.canvas.height, data.annotated_b64);
 }
 
-function updateAlertBadge(level, dangerCount = 0, cautionCount = 0) {
+function updateAlertBadge(level, dangerCount = 0, cautionCount = 0, windowHazards = []) {
+  if (windowHazards && windowHazards.length > 0) {
+    const isHead = windowHazards.some((h) => h.hazard_type === "window_head");
+    dom.hudAlertBadge.className = `hud-alert-badge ${isHead ? "danger" : "caution"}`;
+    dom.hudAlertBadge.innerText = isHead ? "WINDOW HEAD BREACH" : "WINDOW HAND BREACH";
+    dom.hudHazardsSummary.innerHTML = `<span style="color: ${isHead ? "var(--accent-red)" : "var(--accent-amber)"}; font-weight: 700;">⚠️ Passenger ${isHead ? "head" : "hand"} detected outside window corridor! Keep limbs inside!</span>`;
+    return;
+  }
+
   dom.hudAlertBadge.className = `hud-alert-badge ${level}`;
   if (level === "danger") {
     dom.hudAlertBadge.innerText = `CRITICAL DANGER (${dangerCount})`;
@@ -484,6 +604,36 @@ function renderCanvasOverlays(hazards, canvasW, canvasH, annotatedB64) {
 
   ctx.clearRect(0, 0, canvasW, canvasH);
 
+  // If in cabin mode, draw client-side window boundary guides
+  if (state.currentRole === "cabin") {
+    const rw = canvasW * 0.25;
+    const rh = canvasH * 0.93;
+    const ry = canvasH * 0.05;
+
+    const hasLeftHazard = (hazards || []).some(h => String(h.hazard_type).includes("window") && h.region === "left");
+    const hasRightHazard = (hazards || []).some(h => String(h.hazard_type).includes("window") && h.region === "right");
+
+    // Left window
+    ctx.fillStyle = hasLeftHazard ? "rgba(255, 51, 75, 0.28)" : "rgba(0, 230, 200, 0.12)";
+    ctx.fillRect(0, ry, rw, rh);
+    ctx.strokeStyle = hasLeftHazard ? "#FF334B" : "#00E5FF";
+    ctx.lineWidth = hasLeftHazard ? 3 : 1.5;
+    ctx.strokeRect(0, ry, rw, rh);
+    ctx.fillStyle = hasLeftHazard ? "#FF334B" : "#00E5FF";
+    ctx.font = "bold 11px -apple-system, sans-serif";
+    ctx.fillText(hasLeftHazard ? "⚠️ INTRUSION: LEFT WINDOW" : "Window Zone (LEFT)", 8, ry + 16);
+
+    // Right window
+    const rx = canvasW * 0.75;
+    ctx.fillStyle = hasRightHazard ? "rgba(255, 51, 75, 0.28)" : "rgba(0, 230, 200, 0.12)";
+    ctx.fillRect(rx, ry, rw, rh);
+    ctx.strokeStyle = hasRightHazard ? "#FF334B" : "#00E5FF";
+    ctx.lineWidth = hasRightHazard ? 3 : 1.5;
+    ctx.strokeRect(rx, ry, rw, rh);
+    ctx.fillStyle = hasRightHazard ? "#FF334B" : "#00E5FF";
+    ctx.fillText(hasRightHazard ? "⚠️ INTRUSION: RIGHT WINDOW" : "Window Zone (RIGHT)", rx + 8, ry + 16);
+  }
+
   if (!hazards || hazards.length === 0) return;
 
   const scaleX = canvasW / state.captureWidth;
@@ -491,7 +641,7 @@ function renderCanvasOverlays(hazards, canvasW, canvasH, annotatedB64) {
 
   hazards.forEach((h) => {
     if (h.box) {
-      // Object or Pothole bounding box
+      // Bounding box for objects or intruding limbs
       const [x1, y1, x2, y2] = h.box;
       const bx = x1 * scaleX;
       const by = y1 * scaleY;
@@ -502,12 +652,10 @@ function renderCanvasOverlays(hazards, canvasW, canvasH, annotatedB64) {
       if (h.severity === "danger") strokeColor = "#FF334B";
       else if (h.severity === "caution") strokeColor = "#FF9800";
 
-      // Draw box
       ctx.lineWidth = 2.5;
       ctx.strokeStyle = strokeColor;
       ctx.strokeRect(bx, by, bw, bh);
 
-      // Label badge
       const name = h.class_name ? h.class_name.toUpperCase() : (h.hazard_type || "OBJECT").toUpperCase();
       const dist = h.distance_m != null ? ` · ${h.distance_m}m` : "";
       const labelText = `${name}${dist}`;
@@ -517,11 +665,22 @@ function renderCanvasOverlays(hazards, canvasW, canvasH, annotatedB64) {
 
       ctx.fillStyle = strokeColor;
       ctx.fillRect(bx, Math.max(0, by - 18), textW + 10, 18);
-
       ctx.fillStyle = "#0B0E14";
       ctx.fillText(labelText, bx + 5, Math.max(12, by - 5));
+    } else if (h.hazard_type === "window_head" || h.hazard_type === "window_hand") {
+      const isHead = h.hazard_type === "window_head";
+      ctx.fillStyle = isHead ? "rgba(255, 51, 75, 0.95)" : "rgba(255, 152, 0, 0.95)";
+      ctx.fillRect(16, canvasH - 58, canvasW - 32, 42);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "bold 13px -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      const reg = (h.region || "WINDOW").toUpperCase();
+      const title = isHead ? `🚨 DANGER: PASSENGER HEAD OUTSIDE ${reg} WINDOW` : `⚠️ CAUTION: PASSENGER HAND OUTSIDE ${reg} WINDOW`;
+      ctx.fillText(title, canvasW / 2, canvasH - 38);
+      ctx.font = "11px -apple-system, sans-serif";
+      ctx.fillText("KEEP LIMBS AND CRANIAL LANDMARKS WITHIN VEHICLE CABIN", canvasW / 2, canvasH - 22);
+      ctx.textAlign = "start";
     } else if (h.hazard_type === "drowsiness" || h.hazard_type === "yawning" || h.hazard_type === "distraction") {
-      // Driver fatigue banner overlay
       ctx.fillStyle = h.severity === "danger" ? "rgba(255, 51, 75, 0.9)" : "rgba(255, 152, 0, 0.9)";
       ctx.fillRect(16, 20, canvasW - 32, 42);
       ctx.fillStyle = "#FFFFFF";
@@ -544,7 +703,7 @@ function clearCanvas() {
   ctx.clearRect(0, 0, dom.canvas.width, dom.canvas.height);
 }
 
-// --- 9. Demo Video Loop Fallback ---
+// --- 9. Demo Video Loop Fallback & Instant Scenario Triggers ---
 function toggleLoopDemo() {
   if (state.loopDemoActive) {
     stopLoopDemo();
@@ -559,7 +718,6 @@ function startLoopDemo() {
 
   if (!state.demoVideoElement) {
     const v = document.createElement("video");
-    v.src = "/mobile/sample_road.mp4"; // Served if present
     v.loop = true;
     v.muted = true;
     v.playsInline = true;
@@ -567,12 +725,17 @@ function startLoopDemo() {
     state.demoVideoElement = v;
   }
 
-  // If local sample video not present, fallback to simulated canvas loop
+  const demoPath = state.currentRole === "cabin" ? "/mobile/sample_cabin.mp4" : "/mobile/sample_road.mp4";
+  state.demoVideoElement.src = demoPath;
+
   state.demoVideoElement.play().then(() => {
     dom.video.srcObject = state.demoVideoElement.captureStream ? state.demoVideoElement.captureStream() : null;
   }).catch(() => {
-    // Generate synthetic road frame animation
-    animateSyntheticRoad();
+    if (state.currentRole === "cabin") {
+      animateSyntheticCabin();
+    } else {
+      animateSyntheticRoad();
+    }
   });
 
   state.isMonitoring = true;
@@ -587,8 +750,59 @@ function stopLoopDemo() {
   if (state.demoVideoElement) {
     state.demoVideoElement.pause();
   }
-  dom.btnLoopDemo.innerText = "🎬 Run Demo Video Loop (Road Obstacles)";
+  dom.btnLoopDemo.innerText = state.currentRole === "cabin"
+    ? "🎬 Run Demo Video Loop (Cabin Driver & Passenger)"
+    : "🎬 Run Demo Video Loop (Road Obstacles)";
   stopCamera();
+}
+
+function triggerCabinTestScenario(scenarioType) {
+  unlockAudioAndSpeech();
+  if (!state.loopDemoActive) {
+    startLoopDemo();
+  }
+  if (!state.demoVideoElement) return;
+
+  const timeMap = {
+    normal: 1.5,
+    hand: 6.5,
+    head: 10.5,
+    microsleep: 14.5,
+  };
+  const targetTime = timeMap[scenarioType] != null ? timeMap[scenarioType] : 1.5;
+  state.demoVideoElement.currentTime = targetTime;
+}
+
+function animateSyntheticCabin() {
+  let simFrame = 0;
+  const synthInterval = setInterval(() => {
+    if (!state.loopDemoActive || state.currentRole !== "cabin") {
+      clearInterval(synthInterval);
+      return;
+    }
+    simFrame++;
+    captureCtx.fillStyle = "#161A20";
+    captureCtx.fillRect(0, 0, state.captureWidth, state.captureHeight);
+
+    // Windows
+    captureCtx.fillStyle = "#0E1216";
+    captureCtx.fillRect(0, 24, 160, 440);
+    captureCtx.fillRect(480, 24, 160, 440);
+
+    // Windshield
+    captureCtx.fillStyle = "#2D3748";
+    captureCtx.fillRect(160, 40, 320, 200);
+
+    // Driver Face
+    captureCtx.fillStyle = "#A07050";
+    captureCtx.beginPath();
+    captureCtx.arc(250, 200, 45, 0, Math.PI * 2);
+    captureCtx.fill();
+
+    // Passenger
+    captureCtx.fillStyle = "#4A5568";
+    captureCtx.fillRect(380, 160, 140, 240);
+  }, 100);
 }
 
 function animateSyntheticRoad() {
