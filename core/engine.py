@@ -307,11 +307,12 @@ class SafetyEngine:
                             "yaw": head_pose.get("yaw", 0.0),
                         })
                         if self.alerts is not None:
+                            drowsy_cooldown = 3.5 if sev == "danger" else float(cooldowns.get("drowsiness", 5.0))
                             self.alerts.dispatch_hazard(
                                 hazard_type=hazard_type,
                                 severity=sev,
                                 vehicle_profile=vehicle_profile,
-                                cooldown_s=float(cooldowns.get("drowsiness", 12)),
+                                cooldown_s=drowsy_cooldown,
                                 voice_enabled=voice_enabled,
                                 confidence=0.9,
                                 ear=ear_val,

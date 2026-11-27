@@ -36,10 +36,10 @@ class FaceDetector:
         cfg = config or {}
         drowsy_cfg = cfg.get("drowsiness_detection", {})
 
-        self.ear_threshold = float(drowsy_cfg.get("ear_threshold", 0.21))
-        self.ear_close_seconds = float(drowsy_cfg.get("ear_close_seconds", 1.5))
-        self.mar_threshold = float(drowsy_cfg.get("mar_threshold", 0.60))
-        self.yawn_seconds = float(drowsy_cfg.get("yawn_seconds", 1.0))
+        self.ear_threshold = float(drowsy_cfg.get("ear_threshold", 0.235))
+        self.ear_close_seconds = float(drowsy_cfg.get("ear_close_seconds", 0.9))
+        self.mar_threshold = float(drowsy_cfg.get("mar_threshold", 0.58))
+        self.yawn_seconds = float(drowsy_cfg.get("yawn_seconds", 0.9))
         self.min_confidence = float(drowsy_cfg.get("min_face_confidence", 0.5))
 
         self.model_path = Path("models/face_landmarker.task")
@@ -49,6 +49,8 @@ class FaceDetector:
         # Temporal state tracking & Automotive DMS Fusion Engine
         self.dms_engine = DMSFatigueEngine()
         self.eye_closed_start: float | None = None
+        self.eye_open_start: float | None = None
+        self.smooth_ear: float | None = None
         self.yawn_start: float | None = None
         self.last_ear: float | None = None
         self.last_mar: float | None = None
@@ -131,6 +133,8 @@ class FaceDetector:
         if not result.face_landmarks:
             # Face not in view: reset accumulators
             self.eye_closed_start = None
+            self.eye_open_start = None
+            self.smooth_ear = None
             self.yawn_start = None
             return default_result
 
@@ -143,8 +147,16 @@ class FaceDetector:
         right_pts = [coords[idx] for idx in RIGHT_EYE]
         left_ear = eye_aspect_ratio(left_pts)
         right_ear = eye_aspect_ratio(right_pts)
-        ear = mean_ear(left_ear, right_ear)
-        self.last_ear = ear
+        raw_ear = mean_ear(left_ear, right_ear)
+        self.last_ear = raw_ear
+
+        # Exponential moving average filter to eliminate single-frame landmark flicker
+        if raw_ear is not None:
+            if self.smooth_ear is None:
+                self.smooth_ear = raw_ear
+            else:
+                self.smooth_ear = 0.70 * raw_ear + 0.30 * self.smooth_ear
+        ear = self.smooth_ear
 
         # 2. Mouth Aspect Ratio (MAR)
         m_left = coords[MOUTH_LEFT]
@@ -154,17 +166,36 @@ class FaceDetector:
         mar = mouth_aspect_ratio(m_left, m_right, m_top, m_bottom)
         self.last_mar = mar
 
-        # 3. Dynamic Threshold & Eye Closure Duration
+        # 3. Dynamic Threshold & Eye Closure Duration with Anti-Flutter Grace Period
         calibrator_thr = self.dms_engine.calibrator.threshold
         effective_threshold = calibrator_thr if self.dms_engine.calibrator.calibrated else self.ear_threshold
 
+        # Consider eyes closed if either raw or smoothed EAR dips below threshold
+        eyes_shut = (raw_ear is not None and raw_ear < effective_threshold) or (ear is not None and ear < effective_threshold)
+
         closed_duration = 0.0
-        if ear is not None and ear < effective_threshold:
+        if eyes_shut:
             if self.eye_closed_start is None:
                 self.eye_closed_start = moment
+            self.eye_open_start = None  # Reset recovery counter
             closed_duration = moment - self.eye_closed_start
         else:
-            self.eye_closed_start = None
+            # EYES APPEAR OPEN: do NOT reset immediately! Use 0.25s hysteresis grace period
+            if self.eye_closed_start is not None:
+                if self.eye_open_start is None:
+                    self.eye_open_start = moment
+                open_duration = moment - self.eye_open_start
+
+                if open_duration >= 0.25:
+                    # Truly recovered open eyes
+                    self.eye_closed_start = None
+                    self.eye_open_start = None
+                    closed_duration = 0.0
+                else:
+                    # Within grace period: continue accumulating closure duration
+                    closed_duration = moment - self.eye_closed_start
+            else:
+                closed_duration = 0.0
 
         # 4. Yawn Duration Tracking
         yawn_duration = 0.0

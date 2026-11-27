@@ -16,8 +16,8 @@ def test_dms():
     for _ in range(10):
         calibrator.update(0.32, is_looking_forward=True)
     assert calibrator.calibrated
-    print(f"  [1] Calibrator: {calibrator.status()} (Expected ~0.23 dynamic thr)")
-    assert 0.22 <= calibrator.threshold <= 0.24
+    print(f"  [1] Calibrator: {calibrator.status()} (Expected ~0.25 dynamic thr)")
+    assert 0.23 <= calibrator.threshold <= 0.26
 
     # 2. Test PERCLOS Tracker
     perclos = PerclosTracker(window_size=100)

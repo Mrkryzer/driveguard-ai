@@ -13,11 +13,15 @@ def cooldown_elapsed(previous: float | None, now: float, cooldown_s: float) -> b
 
 
 MESSAGES = {
-    "vehicle_approaching": "Warning! Vehicle approaching.",
-    "pothole": "Caution! Pothole detected ahead.",
-    "drowsiness": "Driver drowsiness detected. Please stay alert.",
-    "window_head": "Warning! Passenger head detected outside window.",
-    "window_hand": "Warning! Hand detected outside window.",
+    "vehicle_approaching": "Warning! Collision hazard ahead!",
+    "pothole": "Caution! Road distress ahead.",
+    "drowsiness": "Wake up! Driver drowsiness detected!",
+    "micro_sleep": "Danger! Wake up! Micro sleep detected! Eyes on the road!",
+    "head_nod": "Danger! Head drop detected! Wake up!",
+    "distraction": "Caution! Driver inattention, look ahead!",
+    "yawning": "Caution! Frequent yawning detected. Consider a rest stop.",
+    "window_head": "Danger! Passenger head outside window!",
+    "window_hand": "Warning! Hand detected outside window!",
     "system": "DriveGuard voice alerts are active.",
 }
 
@@ -43,14 +47,21 @@ class VoiceAlert:
             self._last[key] = moment
             return True
 
-    def say(self, key: str, cooldown_s: float = 0, enabled: bool = True) -> bool:
+    def say(
+        self,
+        key: str,
+        cooldown_s: float = 0,
+        enabled: bool = True,
+        custom_text: str | None = None,
+        is_danger: bool = False,
+    ) -> bool:
         if not enabled:
             return False
         if cooldown_s and not self.allow(key, cooldown_s):
             return False
-        text = MESSAGES.get(key, key)
+        text = custom_text or MESSAGES.get(key, key)
         try:
-            self.queue.put_nowait(text)
+            self.queue.put_nowait((text, is_danger))
         except queue.Full:
             return False
         return True
@@ -70,12 +81,33 @@ class VoiceAlert:
             return
         try:
             engine = pyttsx3.init()
-            engine.setProperty("rate", 165)
+            # Set maximum volume and crisp tempo for driver attention
+            engine.setProperty("volume", 1.0)
+            engine.setProperty("rate", 185)
         except Exception as exc:
             self.error = f"The speech engine failed to start ({exc})."
             return
+
         while True:
-            text = self.queue.get()
+            item = self.queue.get()
+            if isinstance(item, tuple):
+                text, is_danger = item
+            else:
+                text, is_danger = item, False
+
+            # Sound sharp audible chime before speech alert on Windows
+            try:
+                import winsound
+                if is_danger or any(w in text.lower() for w in ("danger", "wake up", "micro")):
+                    # High-intensity emergency double-beep
+                    winsound.Beep(1200, 100)
+                    winsound.Beep(1800, 160)
+                else:
+                    # Single caution chime
+                    winsound.Beep(950, 110)
+            except Exception:
+                pass
+
             try:
                 engine.say(text)
                 engine.runAndWait()

@@ -16,16 +16,16 @@ import time
 class BaselineCalibrator:
     """Calibrates driver's natural open-eye EAR over initial frames to prevent false alarms."""
 
-    def __init__(self, target_samples: int = 30):
+    def __init__(self, target_samples: int = 20):
         self.target_samples = target_samples
         self.samples: list[float] = []
-        self.baseline_ear: float = 0.32
+        self.baseline_ear: float = 0.30
         self.calibrated: bool = False
-        self.threshold: float = 0.21
+        self.threshold: float = 0.235
 
     def update(self, ear: float | None, is_looking_forward: bool = True) -> float:
         """Add sample if eyes are open and face is looking forward."""
-        if ear is None or ear < 0.18 or not is_looking_forward:
+        if ear is None or ear < 0.20 or not is_looking_forward:
             return self.threshold
 
         if not self.calibrated:
@@ -33,9 +33,9 @@ class BaselineCalibrator:
             if len(self.samples) >= self.target_samples:
                 # Use median for robustness against outliers / blinks
                 self.baseline_ear = round(float(statistics.median(self.samples)), 3)
-                # Automotive standard: 72% of open-eye baseline represents closure
-                dynamic_thr = self.baseline_ear * 0.72
-                self.threshold = round(max(0.16, min(0.28, dynamic_thr)), 3)
+                # Automotive standard: 78% of open-eye baseline represents closure
+                dynamic_thr = self.baseline_ear * 0.78
+                self.threshold = round(max(0.205, min(0.275, dynamic_thr)), 3)
                 self.calibrated = True
 
         return self.threshold
@@ -127,33 +127,33 @@ class DMSFatigueEngine:
 
         total_score = round(min(100.0, closure_pts + perclos_pts + nod_pts + yawn_pts + distraction_pts))
 
-        # Severity categorization
+        # Severity categorization (Euro NCAP / NHTSA rapid response)
         primary_cause = "NORMAL"
-        if closed_duration_s >= 1.4:
-            severity = "danger"
-            hazard_type = "drowsiness"
-            primary_cause = "MICRO_SLEEP"
-        elif nod_detected and closed_duration_s >= 0.8:
+        if nod_detected and closed_duration_s >= 0.5:
             severity = "danger"
             hazard_type = "drowsiness"
             primary_cause = "HEAD_NOD_OFF"
-        elif total_score >= 65.0:
+        elif closed_duration_s >= 0.9:
+            severity = "danger"
+            hazard_type = "drowsiness"
+            primary_cause = "MICRO_SLEEP"
+        elif total_score >= 55.0:
             severity = "danger"
             hazard_type = "drowsiness"
             primary_cause = "CRITICAL_FATIGUE"
-        elif distraction_duration >= 2.5:
+        elif distraction_duration >= 2.0:
             severity = "caution"
             hazard_type = "distraction"
             primary_cause = "INATTENTION_LOOKING_AWAY"
-        elif closed_duration_s >= 0.8 or perclos_val >= 18.0:
+        elif closed_duration_s >= 0.5 or perclos_val >= 15.0:
             severity = "caution"
             hazard_type = "drowsiness"
             primary_cause = "EYE_FATIGUE"
-        elif yawn_duration_s >= 1.0:
+        elif yawn_duration_s >= 0.8:
             severity = "caution"
             hazard_type = "yawning"
             primary_cause = "PROLONGED_YAWN"
-        elif total_score >= 35.0:
+        elif total_score >= 30.0:
             severity = "caution"
             hazard_type = "drowsiness"
             primary_cause = "FATIGUE_ACCUMULATION"

@@ -44,8 +44,27 @@ class AlertManager:
         if severity not in ("danger", "caution"):
             return False
 
-        # Attempt to speak voice alert (respecting cooldown)
-        voice_spoken = self.voice.say(hazard_type, cooldown_s=cooldown_s, enabled=voice_enabled)
+        # Select high-urgency spoken key based on specific hazard cause
+        cause = details.get("primary_cause", "") if details else ""
+        if cause == "MICRO_SLEEP":
+            speech_key = "micro_sleep"
+        elif cause == "HEAD_NOD_OFF":
+            speech_key = "head_nod"
+        elif cause == "INATTENTION_LOOKING_AWAY" or hazard_type == "distraction":
+            speech_key = "distraction"
+        elif hazard_type == "yawning" or cause == "PROLONGED_YAWN":
+            speech_key = "yawning"
+        else:
+            speech_key = hazard_type
+
+        # Safety-critical danger alert allows tighter 3.5s cooldown to prevent silence during emergencies
+        effective_cooldown = min(cooldown_s, 3.5) if severity == "danger" else cooldown_s
+        voice_spoken = self.voice.say(
+            speech_key,
+            cooldown_s=effective_cooldown,
+            enabled=voice_enabled,
+            is_danger=(severity == "danger"),
+        )
 
         # If voice cooldown blocked this alert and it's caution, avoid duplicate event log spam
         if not voice_spoken and severity != "danger":

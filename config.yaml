@@ -40,7 +40,7 @@ alerts:
   cooldown_seconds:
     object: 8
     pothole: 6
-    drowsiness: 12
+    drowsiness: 4
     window: 8
     system: 2
 settings:
@@ -101,10 +101,10 @@ pothole_detection:
   - pothole
   - D40
 drowsiness_detection:
-  ear_threshold: 0.21
-  ear_close_seconds: 1.5
-  mar_threshold: 0.6
-  yawn_seconds: 1.0
+  ear_threshold: 0.235
+  ear_close_seconds: 0.9
+  mar_threshold: 0.58
+  yawn_seconds: 0.9
   min_face_confidence: 0.5
 window_monitoring:
   min_pose_confidence: 0.5

@@ -286,6 +286,47 @@ function startFrameTransmission() {
   }, 85);
 }
 
+// --- Audio Chime Synthesizer (Web Audio API) ---
+let audioCtx = null;
+let lastChimeTime = 0;
+
+function playAudioChime(level) {
+  const now = Date.now();
+  if (now - lastChimeTime < 2500) return;
+  lastChimeTime = now;
+
+  try {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    if (level === "danger") {
+      // High-intensity automotive emergency double-chirp (1200Hz -> 1800Hz)
+      osc.frequency.setValueAtTime(1200, audioCtx.currentTime);
+      osc.frequency.setValueAtTime(1800, audioCtx.currentTime + 0.1);
+      gain.gain.setValueAtTime(0.85, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.35);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.35);
+    } else if (level === "caution") {
+      osc.frequency.setValueAtTime(900, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.2);
+    }
+  } catch (e) {
+    // Browser may require first user interaction
+  }
+}
+
 // --- 8. Detection Overlay Rendering ---
 function handleDetections(data) {
   state.fps = data.fps || 0;
@@ -295,6 +336,10 @@ function handleDetections(data) {
   dom.hudFpsPill.innerText = `${state.fps.toFixed(1)} FPS`;
   dom.hudLatency.innerText = `${state.latencyMs.toFixed(1)} ms`;
   dom.hudDetCount.innerText = data.total_count || 0;
+
+  if (data.hazard_level === "danger" || data.hazard_level === "caution") {
+    playAudioChime(data.hazard_level);
+  }
 
   updateAlertBadge(data.hazard_level, data.danger_count, data.caution_count);
   renderCanvasOverlays(data.hazards || [], dom.canvas.width, dom.canvas.height);
