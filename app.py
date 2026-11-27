@@ -92,6 +92,13 @@ def main() -> None:
                 <div style="margin-top: 4px;">🎯 <strong style="color: #F8FAFC;">Inference:</strong> Intel CPU Engine Active</div>
                 <div style="margin-top: 4px;">📡 <strong style="color: #F8FAFC;">Database:</strong> SQLite WAL Mode</div>
             </div>
+            <div style="background: rgba(0, 229, 255, 0.08); border: 1px solid rgba(0, 229, 255, 0.3); border-radius: 8px; padding: 10px 12px; margin-top: 14px;">
+                <div style="font-size: 0.72rem; color: #00E5FF; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;">📱 Mobile PWA Ready</div>
+                <div style="font-size: 0.82rem; color: #F8FAFC; margin-top: 3px;">
+                    <a href="http://localhost:8000/mobile/" target="_blank" style="color: #00E5FF; text-decoration: none; font-weight: 700;">Open Mobile App ↗</a>
+                </div>
+                <div style="font-size: 0.68rem; color: #94A3B8; margin-top: 3px;">Wi-Fi: <code>http://10.165.224.122:8000/mobile/</code></div>
+            </div>
             """,
             unsafe_allow_html=True,
         )

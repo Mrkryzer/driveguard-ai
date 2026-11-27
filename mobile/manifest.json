@@ -1,0 +1,22 @@
+{
+  "name": "DriveGuard AI — Active Safety Intelligence",
+  "short_name": "DriveGuard",
+  "description": "Mobile-first vehicle safety monitoring with real-time obstacle, road distress and fatigue tracking.",
+  "start_url": "/mobile/",
+  "display": "standalone",
+  "background_color": "#0B0E14",
+  "theme_color": "#0B0E14",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

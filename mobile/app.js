@@ -1,0 +1,615 @@
+/**
+ * DRIVEGUARD AI — Mobile-First Progressive Web Application
+ * Adaptive Vehicle Safety Intelligence & Live Computer Vision Viewfinder
+ */
+
+// --- 1. State Management ---
+const state = {
+  activeTab: "view-home",
+  stream: null,
+  ws: null,
+  isMonitoring: false,
+  facingMode: "environment", // "environment" (rear camera) or "user" (front camera)
+  currentRole: "forward",    // "forward" (road safety) or "cabin" (driver drowsiness)
+  loopDemoActive: false,
+  demoVideoElement: null,
+  frameIntervalId: null,
+  lastDetections: [],
+  fps: 0,
+  latencyMs: 0,
+  vehicle: { id: "car", label: "Car / Cab" },
+  modules: [],
+  events: [],
+  captureWidth: 640,
+  captureHeight: 480,
+};
+
+// Offscreen canvas for fast frame serialization
+const captureCanvas = document.createElement("canvas");
+const captureCtx = captureCanvas.getContext("2d", { willReadFrequently: true });
+
+// --- 2. DOM Elements ---
+const dom = {
+  tabs: document.querySelectorAll(".nav-tab"),
+  views: document.querySelectorAll(".app-view"),
+  wsDot: document.getElementById("ws-dot"),
+  wsText: document.getElementById("ws-status-text"),
+  video: document.getElementById("video-stream"),
+  canvas: document.getElementById("overlay-canvas"),
+  btnToggleCam: document.getElementById("btn-toggle-cam"),
+  lblToggleCam: document.getElementById("lbl-toggle-cam"),
+  btnFlipCam: document.getElementById("btn-flip-cam"),
+  btnSwitchMode: document.getElementById("btn-switch-mode"),
+  btnLoopDemo: document.getElementById("btn-loop-demo"),
+  btnQuickMonitor: document.getElementById("btn-quick-monitor"),
+  btnClearHistory: document.getElementById("btn-clear-history"),
+  hudModePill: document.getElementById("hud-mode-pill"),
+  hudFpsPill: document.getElementById("hud-fps-pill"),
+  hudAlertBadge: document.getElementById("hud-alert-badge"),
+  hudLatency: document.getElementById("hud-latency"),
+  hudDetCount: document.getElementById("hud-det-count"),
+  hudActiveProfile: document.getElementById("hud-active-profile"),
+  hudHazardsSummary: document.getElementById("hud-hazards-summary"),
+  homeVehicleTitle: document.getElementById("home-vehicle-title"),
+  metricHazards: document.getElementById("metric-hazards"),
+  metricCritical: document.getElementById("metric-critical"),
+  metricSpeed: document.getElementById("metric-speed"),
+  homeModulesList: document.getElementById("home-modules-list"),
+  homeRecentEvents: document.getElementById("home-recent-events"),
+  vehicleProfilesList: document.getElementById("vehicle-profiles-list"),
+  modulesSettingsList: document.getElementById("modules-settings-list"),
+  eventsFeedList: document.getElementById("events-feed-list"),
+};
+
+// --- 3. Initialization ---
+document.addEventListener("DOMContentLoaded", () => {
+  setupNavigation();
+  initWebSocket();
+  setupCameraControls();
+  fetchInitialData();
+  registerServiceWorker();
+
+  // Resize canvas overlay on viewport changes
+  window.addEventListener("resize", resizeOverlayCanvas);
+});
+
+function registerServiceWorker() {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/mobile/service-worker.js").catch(() => {});
+  }
+}
+
+// --- 4. Navigation System ---
+function setupNavigation() {
+  dom.tabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const targetId = tab.dataset.tab;
+      switchTab(targetId);
+    });
+  });
+
+  if (dom.btnQuickMonitor) {
+    dom.btnQuickMonitor.addEventListener("click", () => {
+      switchTab("view-monitor");
+      if (!state.isMonitoring) {
+        startCamera();
+      }
+    });
+  }
+}
+
+function switchTab(tabId) {
+  dom.tabs.forEach((t) => {
+    t.classList.toggle("active", t.dataset.tab === tabId);
+  });
+  dom.views.forEach((v) => {
+    v.classList.toggle("active", v.id === tabId);
+  });
+  state.activeTab = tabId;
+
+  if (tabId === "view-monitor") {
+    setTimeout(resizeOverlayCanvas, 100);
+  } else if (tabId === "view-home") {
+    fetchInitialData();
+  } else if (tabId === "view-events") {
+    loadEvents();
+  } else if (tabId === "view-vehicles") {
+    loadVehicles();
+  } else if (tabId === "view-modules") {
+    loadModules();
+  }
+}
+
+// --- 5. WebSocket Real-Time Inference Bridge ---
+function initWebSocket() {
+  const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+  const wsUrl = `${protocol}//${window.location.host}/ws/stream`;
+
+  dom.wsText.innerText = "Connecting...";
+  dom.wsDot.className = "status-dot offline";
+
+  state.ws = new WebSocket(wsUrl);
+  state.ws.binaryType = "blob";
+
+  state.ws.onopen = () => {
+    dom.wsText.innerText = "Live AI Link";
+    dom.wsDot.className = "status-dot";
+  };
+
+  state.ws.onclose = () => {
+    dom.wsText.innerText = "Offline";
+    dom.wsDot.className = "status-dot offline";
+    // Automatic retry in 3 seconds
+    setTimeout(initWebSocket, 3000);
+  };
+
+  state.ws.onerror = () => {
+    dom.wsText.innerText = "Connection Error";
+    dom.wsDot.className = "status-dot offline";
+  };
+
+  state.ws.onmessage = (event) => {
+    try {
+      const data = JSON.parse(event.data);
+      if (data.type === "detections") {
+        handleDetections(data);
+      }
+    } catch (e) {
+      // Non-JSON telemetry
+    }
+  };
+}
+
+// --- 6. Mobile Camera Management (MediaDevices API) ---
+function setupCameraControls() {
+  dom.btnToggleCam.addEventListener("click", () => {
+    if (state.isMonitoring) {
+      stopCamera();
+    } else {
+      startCamera();
+    }
+  });
+
+  dom.btnFlipCam.addEventListener("click", () => {
+    state.facingMode = state.facingMode === "environment" ? "user" : "environment";
+    if (state.isMonitoring) {
+      stopCamera();
+      startCamera();
+    }
+  });
+
+  dom.btnSwitchMode.addEventListener("click", () => {
+    if (state.currentRole === "forward") {
+      state.currentRole = "cabin";
+      state.facingMode = "user"; // Cabin mode prefers front camera
+      dom.hudModePill.innerText = "CABIN CAM";
+    } else {
+      state.currentRole = "forward";
+      state.facingMode = "environment"; // Road mode prefers rear camera
+      dom.hudModePill.innerText = "ROAD CAM";
+    }
+    if (state.isMonitoring) {
+      stopCamera();
+      startCamera();
+    }
+  });
+
+  dom.btnLoopDemo.addEventListener("click", toggleLoopDemo);
+  dom.btnClearHistory.addEventListener("click", clearIncidentHistory);
+}
+
+async function startCamera() {
+  if (state.loopDemoActive) {
+    stopLoopDemo();
+  }
+
+  const constraints = {
+    audio: false,
+    video: {
+      facingMode: { ideal: state.facingMode },
+      width: { ideal: 640 },
+      height: { ideal: 480 },
+    },
+  };
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+    state.stream = stream;
+    dom.video.srcObject = stream;
+    await dom.video.play();
+
+    state.isMonitoring = true;
+    dom.btnToggleCam.classList.add("active");
+    dom.lblToggleCam.innerText = "Stop Camera";
+
+    resizeOverlayCanvas();
+    startFrameTransmission();
+  } catch (err) {
+    console.error("Camera access error:", err);
+    alert(`Camera error: ${err.message || "Permission denied or camera unavailable."}\n\nTip: You can use the "Run Demo Video Loop" button to test AI models instantly!`);
+    stopCamera();
+  }
+}
+
+function stopCamera() {
+  if (state.stream) {
+    state.stream.getTracks().forEach((track) => track.stop());
+    state.stream = null;
+  }
+  dom.video.srcObject = null;
+  state.isMonitoring = false;
+  dom.btnToggleCam.classList.remove("active");
+  dom.lblToggleCam.innerText = "Start Camera";
+
+  if (state.frameIntervalId) {
+    clearInterval(state.frameIntervalId);
+    state.frameIntervalId = null;
+  }
+  clearCanvas();
+  updateAlertBadge("safe", 0);
+}
+
+function resizeOverlayCanvas() {
+  if (!dom.video) return;
+  const rect = dom.video.getBoundingClientRect();
+  dom.canvas.width = rect.width;
+  dom.canvas.height = rect.height;
+}
+
+// --- 7. Frame Transmission Loop ---
+function startFrameTransmission() {
+  if (state.frameIntervalId) clearInterval(state.frameIntervalId);
+
+  captureCanvas.width = state.captureWidth;
+  captureCanvas.height = state.captureHeight;
+
+  // Stream at 12 FPS (approx every 83 ms) for optimal mobile bandwidth & CPU usage
+  state.frameIntervalId = setInterval(() => {
+    if (!state.isMonitoring || !state.ws || state.ws.readyState !== WebSocket.OPEN) {
+      return;
+    }
+
+    const sourceEl = state.loopDemoActive ? state.demoVideoElement : dom.video;
+    if (!sourceEl || sourceEl.readyState < 2) return;
+
+    captureCtx.drawImage(sourceEl, 0, 0, state.captureWidth, state.captureHeight);
+
+    captureCanvas.toBlob(
+      (blob) => {
+        if (blob && state.ws && state.ws.readyState === WebSocket.OPEN) {
+          state.ws.send(blob);
+        }
+      },
+      "image/jpeg",
+      0.65
+    );
+  }, 85);
+}
+
+// --- 8. Detection Overlay Rendering ---
+function handleDetections(data) {
+  state.fps = data.fps || 0;
+  state.latencyMs = data.latency_ms || 0;
+  state.lastDetections = data.hazards || [];
+
+  dom.hudFpsPill.innerText = `${state.fps.toFixed(1)} FPS`;
+  dom.hudLatency.innerText = `${state.latencyMs.toFixed(1)} ms`;
+  dom.hudDetCount.innerText = data.total_count || 0;
+
+  updateAlertBadge(data.hazard_level, data.danger_count, data.caution_count);
+  renderCanvasOverlays(data.hazards || [], dom.canvas.width, dom.canvas.height);
+}
+
+function updateAlertBadge(level, dangerCount = 0, cautionCount = 0) {
+  dom.hudAlertBadge.className = `hud-alert-badge ${level}`;
+  if (level === "danger") {
+    dom.hudAlertBadge.innerText = `CRITICAL DANGER (${dangerCount})`;
+    dom.hudHazardsSummary.innerHTML = `<span style="color: var(--accent-red); font-weight: 700;">⚠️ Immediate Danger Detected! Brake or Alert Driver!</span>`;
+  } else if (level === "caution") {
+    dom.hudAlertBadge.innerText = `CAUTION (${cautionCount})`;
+    dom.hudHazardsSummary.innerHTML = `<span style="color: var(--accent-amber); font-weight: 600;">⚡ Caution: Obstacle or road distress ahead.</span>`;
+  } else {
+    dom.hudAlertBadge.innerText = "PATH CLEAR";
+    dom.hudHazardsSummary.innerHTML = `<span style="color: var(--accent-green);">✓ All systems nominal. Safety corridor secure.</span>`;
+  }
+}
+
+function renderCanvasOverlays(hazards, canvasW, canvasH) {
+  const ctx = dom.canvas.getContext("2d");
+  ctx.clearRect(0, 0, canvasW, canvasH);
+
+  if (!hazards || hazards.length === 0) return;
+
+  const scaleX = canvasW / state.captureWidth;
+  const scaleY = canvasH / state.captureHeight;
+
+  hazards.forEach((h) => {
+    if (h.box) {
+      // Object or Pothole bounding box
+      const [x1, y1, x2, y2] = h.box;
+      const bx = x1 * scaleX;
+      const by = y1 * scaleY;
+      const bw = (x2 - x1) * scaleX;
+      const bh = (y2 - y1) * scaleY;
+
+      let strokeColor = "#00E676";
+      if (h.severity === "danger") strokeColor = "#FF334B";
+      else if (h.severity === "caution") strokeColor = "#FF9800";
+
+      // Draw box
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = strokeColor;
+      ctx.strokeRect(bx, by, bw, bh);
+
+      // Label badge
+      const name = h.class_name ? h.class_name.toUpperCase() : (h.hazard_type || "OBJECT").toUpperCase();
+      const dist = h.distance_m != null ? ` · ${h.distance_m}m` : "";
+      const labelText = `${name}${dist}`;
+
+      ctx.font = "bold 11px -apple-system, sans-serif";
+      const textW = ctx.measureText(labelText).width;
+
+      ctx.fillStyle = strokeColor;
+      ctx.fillRect(bx, Math.max(0, by - 18), textW + 10, 18);
+
+      ctx.fillStyle = "#0B0E14";
+      ctx.fillText(labelText, bx + 5, Math.max(12, by - 5));
+    } else if (h.hazard_type === "drowsiness" || h.hazard_type === "yawning") {
+      // Driver fatigue banner overlay
+      ctx.fillStyle = "rgba(255, 51, 75, 0.85)";
+      ctx.fillRect(16, 20, canvasW - 32, 34);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "bold 13px -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`DRIVER FATIGUE: ${h.hazard_type.toUpperCase()} DETECTED!`, canvasW / 2, 42);
+      ctx.textAlign = "start";
+    }
+  });
+}
+
+function clearCanvas() {
+  const ctx = dom.canvas.getContext("2d");
+  ctx.clearRect(0, 0, dom.canvas.width, dom.canvas.height);
+}
+
+// --- 9. Demo Video Loop Fallback ---
+function toggleLoopDemo() {
+  if (state.loopDemoActive) {
+    stopLoopDemo();
+  } else {
+    startLoopDemo();
+  }
+}
+
+function startLoopDemo() {
+  stopCamera();
+  state.loopDemoActive = true;
+
+  if (!state.demoVideoElement) {
+    const v = document.createElement("video");
+    v.src = "/mobile/sample_road.mp4"; // Served if present
+    v.loop = true;
+    v.muted = true;
+    v.playsInline = true;
+    v.crossOrigin = "anonymous";
+    state.demoVideoElement = v;
+  }
+
+  // If local sample video not present, fallback to simulated canvas loop
+  state.demoVideoElement.play().then(() => {
+    dom.video.srcObject = state.demoVideoElement.captureStream ? state.demoVideoElement.captureStream() : null;
+  }).catch(() => {
+    // Generate synthetic road frame animation
+    animateSyntheticRoad();
+  });
+
+  state.isMonitoring = true;
+  dom.btnLoopDemo.innerText = "⏹ Stop Demo Loop";
+  dom.btnToggleCam.classList.add("active");
+  dom.lblToggleCam.innerText = "Demo Running";
+  startFrameTransmission();
+}
+
+function stopLoopDemo() {
+  state.loopDemoActive = false;
+  if (state.demoVideoElement) {
+    state.demoVideoElement.pause();
+  }
+  dom.btnLoopDemo.innerText = "🎬 Run Demo Video Loop (Road Obstacles)";
+  stopCamera();
+}
+
+function animateSyntheticRoad() {
+  // Generates animated test frames if mp4 file is not served directly
+  const synthInterval = setInterval(() => {
+    if (!state.loopDemoActive) {
+      clearInterval(synthInterval);
+      return;
+    }
+    captureCtx.fillStyle = "#1E293B";
+    captureCtx.fillRect(0, 0, state.captureWidth, state.captureHeight);
+    captureCtx.fillStyle = "#334155";
+    captureCtx.beginPath();
+    captureCtx.moveTo(200, 480);
+    captureCtx.lineTo(310, 240);
+    captureCtx.lineTo(330, 240);
+    captureCtx.lineTo(440, 480);
+    captureCtx.fill();
+  }, 100);
+}
+
+// --- 10. Data Fetching & Profile Selection ---
+async function fetchInitialData() {
+  try {
+    const res = await fetch("/api/status");
+    const data = await res.json();
+    if (data.status === "online") {
+      state.vehicle = data.vehicle;
+      dom.homeVehicleTitle.innerText = `${getVehicleIcon(data.vehicle.id)} ${data.vehicle.label}`;
+      dom.hudActiveProfile.innerText = data.vehicle.label;
+      dom.metricHazards.innerText = data.counts.hazards || 0;
+      dom.metricCritical.innerText = data.counts.critical || 0;
+      dom.metricSpeed.innerText = data.gps.speed_kmh || 40;
+
+      renderHomeModulesList(data.modules || []);
+      loadEvents();
+    }
+  } catch (e) {
+    console.warn("API status fetch error:", e);
+  }
+}
+
+function getVehicleIcon(id) {
+  const map = { bus: "🚌", car: "🚗", truck: "🚚", two_wheeler: "🛵" };
+  return map[id] || "🚘";
+}
+
+function renderHomeModulesList(modules) {
+  if (!dom.homeModulesList) return;
+  dom.homeModulesList.innerHTML = modules
+    .map(
+      (m) => `
+      <div class="module-item">
+        <div>
+          <div class="module-title">${m.name.replace(/_/g, " ").toUpperCase()}</div>
+          <div class="module-desc">${m.reason}</div>
+        </div>
+        <span class="profile-badge" style="color: ${m.ready ? "var(--accent-green)" : "var(--text-muted)"}">
+          ${m.ready ? "ACTIVE" : "STANDBY"}
+        </span>
+      </div>
+    `
+    )
+    .join("");
+}
+
+async function loadVehicles() {
+  try {
+    const res = await fetch("/api/vehicles");
+    const data = await res.json();
+    const activeId = data.active.id;
+
+    dom.vehicleProfilesList.innerHTML = data.profiles
+      .map(
+        (p) => `
+      <div class="profile-card ${p.id === activeId ? "selected" : ""}" onclick="selectVehicle('${p.id}')">
+        <div class="profile-info">
+          <div class="profile-icon">${getVehicleIcon(p.id)}</div>
+          <div>
+            <div class="profile-title">${p.label}</div>
+            <div class="profile-sub">${Object.keys(p.modules).filter(k => p.modules[k]).length} Safety Modules Active</div>
+          </div>
+        </div>
+        <div class="profile-badge">${p.id === activeId ? "CURRENT" : "SELECT"}</div>
+      </div>
+    `
+      )
+      .join("");
+  } catch (e) {
+    dom.vehicleProfilesList.innerHTML = `<div class="empty-state">Unable to load vehicle profiles.</div>`;
+  }
+}
+
+window.selectVehicle = async function (vehicleId) {
+  try {
+    const res = await fetch("/api/vehicles/select", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ vehicle_type: vehicleId }),
+    });
+    const result = await res.json();
+    if (result.success) {
+      state.vehicle = result.active;
+      dom.homeVehicleTitle.innerText = `${getVehicleIcon(result.active.id)} ${result.active.label}`;
+      dom.hudActiveProfile.innerText = result.active.label;
+      loadVehicles();
+    }
+  } catch (e) {
+    alert("Failed to switch vehicle profile: " + e.message);
+  }
+};
+
+async function loadModules() {
+  try {
+    const res = await fetch("/api/modules");
+    const data = await res.json();
+    dom.modulesSettingsList.innerHTML = data.modules
+      .map(
+        (m) => `
+      <div class="module-item" style="padding: 14px 0;">
+        <div style="flex: 1; padding-right: 12px;">
+          <div class="module-title">${m.name.replace(/_/g, " ").toUpperCase()}</div>
+          <div class="module-desc">${m.reason}</div>
+        </div>
+        <button class="btn-secondary" onclick="toggleModule('${m.name}', ${!m.enabled})" style="padding: 6px 12px;">
+          ${m.enabled ? "Enabled" : "Disabled"}
+        </button>
+      </div>
+    `
+      )
+      .join("");
+  } catch (e) {
+    dom.modulesSettingsList.innerHTML = `<div class="empty-state">Unable to load module states.</div>`;
+  }
+}
+
+window.toggleModule = async function (modName, newState) {
+  try {
+    await fetch("/api/modules/toggle", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ module: modName, enabled: newState }),
+    });
+    loadModules();
+  } catch (e) {
+    alert("Module toggle error: " + e.message);
+  }
+};
+
+async function loadEvents() {
+  try {
+    const res = await fetch("/api/events?limit=15");
+    const data = await res.json();
+    const items = data.events || [];
+
+    const html = items.length === 0
+      ? `<div class="empty-state">No incidents recorded yet. Clean road ahead.</div>`
+      : items
+          .map(
+            (ev) => `
+        <div class="event-row">
+          <div class="event-badge ${ev.severity || "info"}">${(ev.severity || "INFO").toUpperCase()}</div>
+          <div style="flex: 1;">
+            <div style="font-size: 0.88rem; font-weight: 700; color: var(--text-primary);">
+              ${(ev.hazard_type || "Hazard").replace(/_/g, " ").toUpperCase()}
+            </div>
+            <div class="event-meta">
+              ${ev.timestamp ? ev.timestamp.replace("T", " ").slice(0, 19) : ""} · ${ev.vehicle_profile || "vehicle"}
+            </div>
+          </div>
+        </div>
+      `
+          )
+          .join("");
+
+    if (dom.eventsFeedList) dom.eventsFeedList.innerHTML = html;
+    if (dom.homeRecentEvents) dom.homeRecentEvents.innerHTML = html;
+  } catch (e) {
+    if (dom.eventsFeedList) dom.eventsFeedList.innerHTML = `<div class="empty-state">Unable to load event feed.</div>`;
+  }
+}
+
+async function clearIncidentHistory() {
+  if (!confirm("Are you sure you want to permanently clear the safety incident history?")) return;
+  try {
+    const res = await fetch("/api/events/clear", { method: "POST" });
+    const data = await res.json();
+    if (data.success) {
+      alert(`Cleared ${data.deleted_count} incident records.`);
+      loadEvents();
+      fetchInitialData();
+    }
+  } catch (e) {
+    alert("Failed to clear incident history: " + e.message);
+  }
+}

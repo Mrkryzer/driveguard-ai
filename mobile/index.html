@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#080B10">
+  <meta name="description" content="DriveGuard AI — Adaptive Vehicle Safety Intelligence">
+  <title>DriveGuard AI — Mobile Safety Engine</title>
+  <link rel="manifest" href="/mobile/manifest.json">
+  <link rel="stylesheet" href="/mobile/style.css">
+</head>
+<body>
+
+  <!-- Top Automotive Telemetry Bar -->
+  <header class="top-nav">
+    <div class="brand-wrap">
+      <span class="brand-icon">🛡️</span>
+      <div>
+        <h1 class="brand-title">DriveGuard AI</h1>
+        <p class="brand-tag">Active Vehicle Intelligence</p>
+      </div>
+    </div>
+    <div class="status-pill" id="ws-status-pill">
+      <span class="status-dot" id="ws-dot"></span>
+      <span id="ws-status-text">Connecting...</span>
+    </div>
+  </header>
+
+  <!-- Main Viewports Wrapper -->
+  <main class="views-wrapper">
+
+    <!-- TAB 1: OVERVIEW / HOME -->
+    <section class="app-view active" id="view-home">
+      <div class="card hero-card">
+        <div class="hero-sub">Active Vehicle Intelligence</div>
+        <div class="hero-headline" id="home-vehicle-title">🚗 Car / Cab</div>
+        <p style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.4;">
+          Intelligent edge vision monitoring obstacles, road distress, and driver fatigue in real time.
+        </p>
+        <div class="metric-grid">
+          <div class="metric-box">
+            <div class="metric-val" id="metric-hazards">0</div>
+            <div class="metric-lbl">Hazards</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-val" id="metric-critical">0</div>
+            <div class="metric-lbl">Critical</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-val" id="metric-speed">40</div>
+            <div class="metric-lbl">km/h</div>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="btn-quick-monitor" style="margin-bottom: 16px;">
+        <span>🎥</span>
+        <span>Launch Live Monitoring</span>
+      </button>
+
+      <div class="card">
+        <div class="card-title">Configured Vision Modules</div>
+        <div id="home-modules-list">
+          <div class="empty-state">Loading active modules...</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Recent Safety Incidents</div>
+        <div id="home-recent-events">
+          <div class="empty-state">No incidents recorded yet. Clean road ahead.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LIVE MONITORING (IMMERSIVE TOUCH HUD) -->
+    <section class="app-view" id="view-monitor">
+      
+      <!-- Video Viewfinder with Live Canvas Overlay -->
+      <div class="viewfinder-wrapper" id="viewfinder">
+        <video id="video-stream" class="video-element" playsinline autoplay muted></video>
+        <canvas id="overlay-canvas" class="overlay-canvas"></canvas>
+
+        <!-- Floating HUD Header -->
+        <div class="hud-top-bar">
+          <div class="hud-pill">
+            <span id="hud-mode-pill">ROAD CAM</span> · 
+            <span id="hud-fps-pill">-- FPS</span>
+          </div>
+          <div class="hud-alert-badge" id="hud-alert-badge">CLEAR</div>
+        </div>
+      </div>
+
+      <!-- Camera Source & Capture Controls -->
+      <div class="camera-controls-bar">
+        <button class="cam-btn active" id="btn-toggle-cam">
+          <span>▶</span> <span id="lbl-toggle-cam">Start Camera</span>
+        </button>
+        <button class="cam-btn" id="btn-flip-cam">
+          <span>🔄</span> <span>Flip Camera</span>
+        </button>
+        <button class="cam-btn" id="btn-switch-mode" title="Switch between Road and Cabin Safety">
+          <span>🚗/👤</span>
+        </button>
+      </div>
+
+      <!-- Demo Video Fallback Button -->
+      <button class="btn-secondary" id="btn-loop-demo" style="width: 100%; margin-bottom: 14px;">
+        <span>🎬</span>
+        <span>Run Demo Video Loop (Road Obstacles)</span>
+      </button>
+
+      <!-- Real-time HUD Telemetry Card -->
+      <div class="card">
+        <div class="card-title">Live Inference Telemetry</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-family: var(--font-mono); font-size: 0.8rem;">
+          <div>Latency: <strong id="hud-latency">0.0 ms</strong></div>
+          <div>Detections: <strong id="hud-det-count">0</strong></div>
+          <div>Active Profile: <strong id="hud-active-profile">Car</strong></div>
+          <div>Hardware: <strong id="hud-device">CPU · XNNPACK</strong></div>
+        </div>
+        <div id="hud-hazards-summary" style="margin-top: 10px; font-size: 0.78rem; color: var(--text-secondary);">
+          Ready to capture video stream.
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: VEHICLE PROFILES -->
+    <section class="app-view" id="view-vehicles">
+      <div class="card">
+        <div class="card-title">Select Vehicle Profile</div>
+        <p style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 14px;">
+          Adjusts hazard corridors, dynamic time-to-collision thresholds, and active monitoring models.
+        </p>
+        <div id="vehicle-profiles-list">
+          <!-- Populated dynamically via app.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: AI MODULES -->
+    <section class="app-view" id="view-modules">
+      <div class="card">
+        <div class="card-title">Neural Vision Subsystems</div>
+        <p style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 12px;">
+          Verified neural networks running on-device / backend edge runtime.
+        </p>
+        <div id="modules-settings-list">
+          <!-- Populated dynamically via app.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: EVENT HISTORY -->
+    <section class="app-view" id="view-events">
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <div class="card-title" style="margin: 0;">Recorded Safety Incidents</div>
+          <button class="btn-secondary btn-danger" id="btn-clear-history" style="padding: 6px 10px; font-size: 0.72rem;">
+            🗑️ Erase History
+          </button>
+        </div>
+        <div id="events-feed-list">
+          <div class="empty-state">No incidents recorded yet. Clean road ahead.</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Touch Navigation Bar -->
+  <nav class="bottom-nav">
+    <div class="nav-tab active" data-tab="view-home">
+      <span class="tab-icon">📊</span>
+      <span>Overview</span>
+    </div>
+    <div class="nav-tab" data-tab="view-monitor">
+      <span class="tab-icon">🎥</span>
+      <span>Monitor</span>
+    </div>
+    <div class="nav-tab" data-tab="view-vehicles">
+      <span class="tab-icon">🚗</span>
+      <span>Vehicle</span>
+    </div>
+    <div class="nav-tab" data-tab="view-modules">
+      <span class="tab-icon">🎯</span>
+      <span>Modules</span>
+    </div>
+    <div class="nav-tab" data-tab="view-events">
+      <span class="tab-icon">📑</span>
+      <span>History</span>
+    </div>
+  </nav>
+
+  <!-- Core JavaScript -->
+  <script src="/mobile/app.js"></script>
+</body>
+</html>
