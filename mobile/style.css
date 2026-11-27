@@ -98,6 +98,16 @@ body {
   font-size: 0.72rem;
   font-weight: 600;
   color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.2s ease;
+}
+
+.status-pill:hover,
+.status-pill:active {
+  background: var(--bg-card-hover);
+  border-color: var(--accent-teal);
+  color: var(--text-primary);
 }
 
 .status-dot {
@@ -106,6 +116,11 @@ body {
   border-radius: 50%;
   background-color: var(--accent-green);
   box-shadow: 0 0 6px var(--accent-green);
+}
+
+.status-dot.standalone {
+  background-color: var(--accent-amber);
+  box-shadow: 0 0 6px var(--accent-amber);
 }
 
 .status-dot.offline {
