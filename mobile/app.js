@@ -39,9 +39,11 @@ const dom = {
   btnToggleCam: document.getElementById("btn-toggle-cam"),
   lblToggleCam: document.getElementById("lbl-toggle-cam"),
   btnFlipCam: document.getElementById("btn-flip-cam"),
-  btnSwitchMode: document.getElementById("btn-switch-mode"),
+  btnModeRoad: document.getElementById("btn-mode-road"),
+  btnModeCabin: document.getElementById("btn-mode-cabin"),
+  btnQuickRoad: document.getElementById("btn-quick-road"),
+  btnQuickCabin: document.getElementById("btn-quick-cabin"),
   btnLoopDemo: document.getElementById("btn-loop-demo"),
-  btnQuickMonitor: document.getElementById("btn-quick-monitor"),
   btnClearHistory: document.getElementById("btn-clear-history"),
   hudModePill: document.getElementById("hud-mode-pill"),
   hudFpsPill: document.getElementById("hud-fps-pill"),
@@ -50,6 +52,11 @@ const dom = {
   hudDetCount: document.getElementById("hud-det-count"),
   hudActiveProfile: document.getElementById("hud-active-profile"),
   hudHazardsSummary: document.getElementById("hud-hazards-summary"),
+  hudTelemetryMode: document.getElementById("hud-telemetry-mode"),
+  hudDmsStats: document.getElementById("hud-dms-stats"),
+  hudFatigueScore: document.getElementById("hud-fatigue-score"),
+  hudPerclos: document.getElementById("hud-perclos"),
+  hudPose: document.getElementById("hud-pose"),
   homeVehicleTitle: document.getElementById("home-vehicle-title"),
   metricHazards: document.getElementById("metric-hazards"),
   metricCritical: document.getElementById("metric-critical"),
@@ -88,12 +95,19 @@ function setupNavigation() {
     });
   });
 
-  if (dom.btnQuickMonitor) {
-    dom.btnQuickMonitor.addEventListener("click", () => {
+  if (dom.btnQuickRoad) {
+    dom.btnQuickRoad.addEventListener("click", () => {
+      switchMonitoringMode("forward");
       switchTab("view-monitor");
-      if (!state.isMonitoring) {
-        startCamera();
-      }
+      if (!state.isMonitoring) startCamera();
+    });
+  }
+
+  if (dom.btnQuickCabin) {
+    dom.btnQuickCabin.addEventListener("click", () => {
+      switchMonitoringMode("cabin");
+      switchTab("view-monitor");
+      if (!state.isMonitoring) startCamera();
     });
   }
 }
@@ -134,6 +148,8 @@ function initWebSocket() {
   state.ws.onopen = () => {
     dom.wsText.innerText = "Live AI Link";
     dom.wsDot.className = "status-dot";
+    // Sync active monitoring role with backend
+    state.ws.send(JSON.stringify({ type: "set_role", role: state.currentRole }));
   };
 
   state.ws.onclose = () => {
@@ -160,6 +176,46 @@ function initWebSocket() {
   };
 }
 
+function switchMonitoringMode(role) {
+  state.currentRole = role;
+
+  if (role === "cabin") {
+    state.facingMode = "user"; // Cabin driver monitoring uses front selfie camera
+    if (dom.btnModeCabin) dom.btnModeCabin.classList.add("active", "cabin");
+    if (dom.btnModeRoad) dom.btnModeRoad.classList.remove("active");
+    if (dom.hudModePill) dom.hudModePill.innerText = "CABIN DMS";
+    if (dom.hudTelemetryMode) {
+      dom.hudTelemetryMode.innerText = "Cabin DMS";
+      dom.hudTelemetryMode.style.color = "#00B0FF";
+    }
+    if (dom.hudDmsStats) dom.hudDmsStats.style.display = "block";
+    if (dom.btnLoopDemo) dom.btnLoopDemo.innerText = "🎬 Run Demo Video Loop (Cabin Driver)";
+  } else {
+    state.currentRole = "forward";
+    state.facingMode = "environment"; // Road obstacle monitoring uses rear camera
+    if (dom.btnModeRoad) dom.btnModeRoad.classList.add("active");
+    if (dom.btnModeCabin) dom.btnModeCabin.classList.remove("active", "cabin");
+    if (dom.hudModePill) dom.hudModePill.innerText = "ROAD CAM";
+    if (dom.hudTelemetryMode) {
+      dom.hudTelemetryMode.innerText = "Road Safety";
+      dom.hudTelemetryMode.style.color = "var(--accent-teal)";
+    }
+    if (dom.hudDmsStats) dom.hudDmsStats.style.display = "none";
+    if (dom.btnLoopDemo) dom.btnLoopDemo.innerText = "🎬 Run Demo Video Loop (Road Obstacles)";
+  }
+
+  // Notify backend WebSocket server of role switch
+  if (state.ws && state.ws.readyState === WebSocket.OPEN) {
+    state.ws.send(JSON.stringify({ type: "set_role", role: state.currentRole }));
+  }
+
+  // If camera is currently active, restart to switch physical lens (front vs rear)
+  if (state.isMonitoring) {
+    stopCamera();
+    startCamera();
+  }
+}
+
 // --- 6. Mobile Camera Management (MediaDevices API) ---
 function setupCameraControls() {
   dom.btnToggleCam.addEventListener("click", () => {
@@ -178,21 +234,12 @@ function setupCameraControls() {
     }
   });
 
-  dom.btnSwitchMode.addEventListener("click", () => {
-    if (state.currentRole === "forward") {
-      state.currentRole = "cabin";
-      state.facingMode = "user"; // Cabin mode prefers front camera
-      dom.hudModePill.innerText = "CABIN CAM";
-    } else {
-      state.currentRole = "forward";
-      state.facingMode = "environment"; // Road mode prefers rear camera
-      dom.hudModePill.innerText = "ROAD CAM";
-    }
-    if (state.isMonitoring) {
-      stopCamera();
-      startCamera();
-    }
-  });
+  if (dom.btnModeRoad) {
+    dom.btnModeRoad.addEventListener("click", () => switchMonitoringMode("forward"));
+  }
+  if (dom.btnModeCabin) {
+    dom.btnModeCabin.addEventListener("click", () => switchMonitoringMode("cabin"));
+  }
 
   dom.btnLoopDemo.addEventListener("click", toggleLoopDemo);
   dom.btnClearHistory.addEventListener("click", clearIncidentHistory);
@@ -339,6 +386,25 @@ function handleDetections(data) {
 
   if (data.hazard_level === "danger" || data.hazard_level === "caution") {
     playAudioChime(data.hazard_level);
+  }
+
+  // Update Cabin DMS Telemetry stats
+  if (state.currentRole === "cabin" && dom.hudDmsStats) {
+    const drowsyHazards = (data.hazards || []).filter(
+      (h) => h.hazard_type === "drowsiness" || h.hazard_type === "yawning" || h.hazard_type === "distraction"
+    );
+    if (drowsyHazards.length > 0) {
+      const topH = drowsyHazards[0];
+      const score = topH.fatigue_score != null ? topH.fatigue_score : 0;
+      const cause = topH.primary_cause || "ATTENTIVE";
+      dom.hudFatigueScore.innerText = `${score}% [${cause}]`;
+      dom.hudFatigueScore.style.color = topH.severity === "danger" ? "var(--accent-red)" : "var(--accent-amber)";
+      if (topH.perclos_pct != null) dom.hudPerclos.innerText = `${topH.perclos_pct}%`;
+      if (topH.pitch != null && topH.yaw != null) dom.hudPose.innerText = `P: ${topH.pitch}° | Y: ${topH.yaw}°`;
+    } else {
+      dom.hudFatigueScore.innerText = "0% [ATTENTIVE]";
+      dom.hudFatigueScore.style.color = "var(--accent-green)";
+    }
   }
 
   updateAlertBadge(data.hazard_level, data.danger_count, data.caution_count);

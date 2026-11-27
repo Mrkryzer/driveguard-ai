@@ -151,7 +151,8 @@ async def redirect_root(request) -> RedirectResponse:
 async def websocket_stream(websocket: WebSocket) -> None:
     """High-performance WebSocket endpoint streaming mobile camera frames to SafetyEngine."""
     await websocket.accept()
-    logger.info("Mobile camera client connected via WebSocket.")
+    active_role = websocket.query_params.get("role", "forward")
+    logger.info(f"Mobile camera client connected via WebSocket (initial role: {active_role}).")
 
     last_time = time.perf_counter()
     frame_count = 0
@@ -159,11 +160,11 @@ async def websocket_stream(websocket: WebSocket) -> None:
 
     try:
         while True:
-            # Client can send text (JSON with base64 image) or raw binary JPEG
+            # Client can send text (control msg or JSON with base64 image) or raw binary JPEG
             message = await websocket.receive()
             t_start = time.perf_counter()
 
-            role = "forward"
+            role = active_role
             return_annotated = False
             img_bgr = None
 
@@ -175,7 +176,13 @@ async def websocket_stream(websocket: WebSocket) -> None:
             elif "text" in message and message["text"]:
                 try:
                     payload = json.loads(message["text"])
-                    role = payload.get("role", "forward")
+                    if payload.get("type") == "set_role":
+                        active_role = payload.get("role", "forward")
+                        logger.info(f"WebSocket client role switched to: {active_role}")
+                        await websocket.send_json({"type": "role_changed", "role": active_role})
+                        continue
+
+                    role = payload.get("role", active_role)
                     return_annotated = bool(payload.get("return_annotated", False))
                     data_uri = payload.get("image", "")
 

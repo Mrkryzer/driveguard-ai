@@ -53,10 +53,19 @@
         </div>
       </div>
 
-      <button class="btn-primary" id="btn-quick-monitor" style="margin-bottom: 16px;">
-        <span>🎥</span>
-        <span>Launch Live Monitoring</span>
-      </button>
+      <!-- Dual Quick-Launch Cards -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px;">
+        <button class="btn-primary" id="btn-quick-road" style="padding: 12px 10px; font-size: 0.85rem; flex-direction: column; text-align: center;">
+          <span style="font-size: 1.35rem; margin-bottom: 4px;">🛣️</span>
+          <span>Road Monitor</span>
+          <small style="font-size: 0.68rem; opacity: 0.8; font-weight: normal; margin-top: 2px;">Obstacles & Potholes</small>
+        </button>
+        <button class="btn-primary" id="btn-quick-cabin" style="padding: 12px 10px; font-size: 0.85rem; flex-direction: column; text-align: center; background: linear-gradient(135deg, #00B0FF 0%, #0081CB 100%);">
+          <span style="font-size: 1.35rem; margin-bottom: 4px;">👤</span>
+          <span>Cabin DMS Monitor</span>
+          <small style="font-size: 0.68rem; opacity: 0.9; font-weight: normal; margin-top: 2px;">Driver Drowsiness</small>
+        </button>
+      </div>
 
       <div class="card">
         <div class="card-title">Configured Vision Modules</div>
@@ -91,16 +100,23 @@
         </div>
       </div>
 
+      <!-- Monitoring Target Segmented Switch -->
+      <div class="camera-mode-tabs">
+        <button class="mode-tab-btn active" id="btn-mode-road">
+          <span>🛣️ Road View (Forward)</span>
+        </button>
+        <button class="mode-tab-btn" id="btn-mode-cabin">
+          <span>👤 Cabin DMS (Driver)</span>
+        </button>
+      </div>
+
       <!-- Camera Source & Capture Controls -->
       <div class="camera-controls-bar">
         <button class="cam-btn active" id="btn-toggle-cam">
           <span>▶</span> <span id="lbl-toggle-cam">Start Camera</span>
         </button>
         <button class="cam-btn" id="btn-flip-cam">
-          <span>🔄</span> <span>Flip Camera</span>
-        </button>
-        <button class="cam-btn" id="btn-switch-mode" title="Switch between Road and Cabin Safety">
-          <span>🚗/👤</span>
+          <span>🔄</span> <span>Flip (Front/Rear)</span>
         </button>
       </div>
 
@@ -114,10 +130,14 @@
       <div class="card">
         <div class="card-title">Live Inference Telemetry</div>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-family: var(--font-mono); font-size: 0.8rem;">
+          <div>Mode: <strong id="hud-telemetry-mode" style="color: var(--accent-teal);">Road Safety</strong></div>
           <div>Latency: <strong id="hud-latency">0.0 ms</strong></div>
           <div>Detections: <strong id="hud-det-count">0</strong></div>
           <div>Active Profile: <strong id="hud-active-profile">Car</strong></div>
-          <div>Hardware: <strong id="hud-device">CPU · XNNPACK</strong></div>
+        </div>
+        <div id="hud-dms-stats" style="display: none; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-subtle); font-family: var(--font-mono); font-size: 0.78rem;">
+          <div>DMS Fatigue Index: <strong id="hud-fatigue-score" style="color: var(--accent-green);">0% [ATTENTIVE]</strong></div>
+          <div style="margin-top: 3px;">PERCLOS: <span id="hud-perclos">0.0%</span> · Pose: <span id="hud-pose">P: 0° | Y: 0°</span></div>
         </div>
         <div id="hud-hazards-summary" style="margin-top: 10px; font-size: 0.78rem; color: var(--text-secondary);">
           Ready to capture video stream.

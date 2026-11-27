@@ -129,7 +129,7 @@ window_monitoring:
       - 0.98
 cameras:
   forward:
-    mode: webcam
+    mode: video
     index: 0
     video_path: data/sample_road.mp4
   cabin:
