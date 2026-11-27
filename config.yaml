@@ -1,5 +1,5 @@
 config_version: 1
-vehicle_type: bus
+vehicle_type: car
 profiles:
   bus:
     label: Bus
@@ -133,8 +133,8 @@ cameras:
     index: 0
     video_path: data/sample_road.mp4
   cabin:
-    mode: 'off'
-    index: 1
+    mode: webcam
+    index: 0
     video_path: ''
 gps:
   mode: simulated

@@ -354,14 +354,20 @@ function renderCanvasOverlays(hazards, canvasW, canvasH) {
 
       ctx.fillStyle = "#0B0E14";
       ctx.fillText(labelText, bx + 5, Math.max(12, by - 5));
-    } else if (h.hazard_type === "drowsiness" || h.hazard_type === "yawning") {
+    } else if (h.hazard_type === "drowsiness" || h.hazard_type === "yawning" || h.hazard_type === "distraction") {
       // Driver fatigue banner overlay
-      ctx.fillStyle = "rgba(255, 51, 75, 0.85)";
-      ctx.fillRect(16, 20, canvasW - 32, 34);
+      ctx.fillStyle = h.severity === "danger" ? "rgba(255, 51, 75, 0.9)" : "rgba(255, 152, 0, 0.9)";
+      ctx.fillRect(16, 20, canvasW - 32, 42);
       ctx.fillStyle = "#FFFFFF";
       ctx.font = "bold 13px -apple-system, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(`DRIVER FATIGUE: ${h.hazard_type.toUpperCase()} DETECTED!`, canvasW / 2, 42);
+      const cause = h.primary_cause || h.hazard_type.toUpperCase();
+      const score = h.fatigue_score != null ? ` [FATIGUE ${h.fatigue_score}%]` : "";
+      ctx.fillText(`DMS ALERT: ${cause}${score}`, canvasW / 2, 38);
+      ctx.font = "11px -apple-system, sans-serif";
+      const perclos = h.perclos_pct != null ? `PERCLOS: ${h.perclos_pct}% · ` : "";
+      const pitch = h.pitch != null ? `Pitch: ${h.pitch}°` : "";
+      ctx.fillText(`${perclos}${pitch}`, canvasW / 2, 54);
       ctx.textAlign = "start";
     }
   });

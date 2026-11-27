@@ -25,6 +25,8 @@ from modules.drowsiness_detection.yawning_detector import (
     MOUTH_TOP,
     mouth_aspect_ratio,
 )
+from modules.drowsiness_detection.head_pose import estimate_head_pose
+from modules.drowsiness_detection.dms_analyzer import DMSFatigueEngine
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +46,8 @@ class FaceDetector:
         self.detector: Any = None
         self._error: str | None = None
 
-        # Temporal state tracking
+        # Temporal state tracking & Automotive DMS Fusion Engine
+        self.dms_engine = DMSFatigueEngine()
         self.eye_closed_start: float | None = None
         self.yawn_start: float | None = None
         self.last_ear: float | None = None
@@ -87,6 +90,20 @@ class FaceDetector:
             "yawn_duration_s": 0.0,
             "severity": "safe",
             "hazard_type": None,
+            "fatigue_score": 0,
+            "primary_cause": "NO_FACE",
+            "perclos_pct": 0.0,
+            "calibration_status": self.dms_engine.calibrator.status() if hasattr(self, "dms_engine") else "IDLE",
+            "calibrated_threshold": self.ear_threshold,
+            "head_pose": {
+                "success": False,
+                "pitch": 0.0,
+                "yaw": 0.0,
+                "roll": 0.0,
+                "nose_endpoint": None,
+                "nod_detected": False,
+                "distracted": False,
+            },
             "landmarks": None,
             "eye_points": None,
             "mouth_points": None,
@@ -137,48 +154,54 @@ class FaceDetector:
         mar = mouth_aspect_ratio(m_left, m_right, m_top, m_bottom)
         self.last_mar = mar
 
-        # 3. Temporal accumulation for eye closure (Drowsiness)
-        closed_duration = 0.0
-        severity = "safe"
-        hazard_type = None
+        # 3. Dynamic Threshold & Eye Closure Duration
+        calibrator_thr = self.dms_engine.calibrator.threshold
+        effective_threshold = calibrator_thr if self.dms_engine.calibrator.calibrated else self.ear_threshold
 
-        if ear is not None and ear < self.ear_threshold:
+        closed_duration = 0.0
+        if ear is not None and ear < effective_threshold:
             if self.eye_closed_start is None:
                 self.eye_closed_start = moment
             closed_duration = moment - self.eye_closed_start
-
-            if closed_duration >= self.ear_close_seconds:
-                severity = "danger"
-                hazard_type = "drowsiness"
-            elif closed_duration >= self.ear_close_seconds * 0.6:
-                severity = "caution"
-                hazard_type = "drowsiness"
         else:
             self.eye_closed_start = None
 
-        # 4. Temporal accumulation for yawning
+        # 4. Yawn Duration Tracking
         yawn_duration = 0.0
         if mar is not None and mar > self.mar_threshold:
             if self.yawn_start is None:
                 self.yawn_start = moment
             yawn_duration = moment - self.yawn_start
-
-            if yawn_duration >= self.yawn_seconds:
-                if severity != "danger":
-                    severity = "caution"
-                    hazard_type = "yawning"
         else:
             self.yawn_start = None
 
-        # Format descriptive fatigue indicator (distinguishing visual proxy from medical diagnosis)
-        if severity == "danger":
-            indicator_label = f"Visual Fatigue Warning: Eye closure sustained >= {self.ear_close_seconds}s"
-        elif severity == "caution" and hazard_type == "drowsiness":
-            indicator_label = f"Visual Fatigue Notice: Eye closure sustained >= {round(self.ear_close_seconds * 0.6, 1)}s"
-        elif severity == "caution" and hazard_type == "yawning":
-            indicator_label = f"Visual Fatigue Notice: Mouth aperture sustained >= {self.yawn_seconds}s"
-        else:
-            indicator_label = "Visual Alertness: Normal (EAR/MAR within baseline)"
+        # 5. 3D Head Pose Kinematics (Perspective-n-Point)
+        head_pose = estimate_head_pose(coords, frame.shape)
+
+        # 6. Multi-Factor Automotive DMS Fatigue Fusion (NHTSA / Euro NCAP)
+        dms_metrics = self.dms_engine.evaluate(
+            ear=ear,
+            mar=mar,
+            closed_duration_s=closed_duration,
+            yawn_duration_s=yawn_duration,
+            head_pose=head_pose,
+            now=moment,
+        )
+
+        severity = dms_metrics["severity"]
+        hazard_type = dms_metrics["hazard_type"]
+        fatigue_score = dms_metrics["fatigue_score"]
+        primary_cause = dms_metrics["primary_cause"]
+        perclos_pct = dms_metrics["perclos_pct"]
+        calibration_status = dms_metrics["calibration_status"]
+
+        # Indicator label
+        indicator_label = (
+            f"DMS Fatigue Index: {fatigue_score}% | "
+            f"PERCLOS: {perclos_pct}% | "
+            f"Pitch: {head_pose.get('pitch', 0.0)}° | "
+            f"State: {primary_cause}"
+        )
 
         return {
             "face_detected": True,
@@ -188,6 +211,12 @@ class FaceDetector:
             "yawn_duration_s": round(yawn_duration, 2),
             "severity": severity,
             "hazard_type": hazard_type,
+            "fatigue_score": fatigue_score,
+            "primary_cause": primary_cause,
+            "perclos_pct": perclos_pct,
+            "calibration_status": calibration_status,
+            "calibrated_threshold": dms_metrics.get("calibrated_threshold"),
+            "head_pose": head_pose,
             "indicator_label": indicator_label,
             "landmarks": coords,
             "eye_points": {"left": left_pts, "right": right_pts},

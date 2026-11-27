@@ -147,9 +147,12 @@ def _preview_cabin(ctx) -> None:
         st.write(f"**Cabin FPS:** {state['fps']} ({state['frames']} frames)")
     with c2:
         if drowsy_hazards:
-            st.error("DRIVER ALERT: Drowsiness Detected!")
+            top_h = drowsy_hazards[0]
+            cause = top_h.get("primary_cause", "Fatigue")
+            score = top_h.get("fatigue_score", 0)
+            st.error(f"DRIVER ALERT: {cause} (Fatigue: {score}%)")
         else:
-            st.success("Driver State: Alert")
+            st.success("Driver State: Alert / Attentive")
     with c3:
         if window_hazards:
             st.error(f"WINDOW HAZARD: {len(window_hazards)} Intrusion(s)!")
