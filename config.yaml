@@ -1,5 +1,5 @@
 config_version: 1
-vehicle_type: car
+vehicle_type: bus
 profiles:
   bus:
     label: Bus
