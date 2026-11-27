@@ -126,18 +126,57 @@
         <span>Run Demo Video Loop (Road Obstacles)</span>
       </button>
 
-      <!-- Real-time HUD Telemetry Card -->
-      <div class="card">
-        <div class="card-title">Live Inference Telemetry</div>
+      <!-- EXACT PC-VERSION CABIN MONITOR STATUS (Visible in Cabin Mode) -->
+      <div id="cabin-pc-container" style="display: none; margin-bottom: 14px;">
+        <!-- 3-Column Automotive Status Grid (Identical to Streamlit Live Monitor) -->
+        <div class="pc-status-columns">
+          <div class="pc-status-box">
+            <span class="pc-box-title">Cabin FPS</span>
+            <span class="pc-box-val" id="pc-cabin-fps">0.0 FPS</span>
+          </div>
+          <div class="pc-status-box success" id="pc-driver-box">
+            <span class="pc-box-title">Driver State</span>
+            <span class="pc-box-val" id="pc-driver-state">Alert / Attentive</span>
+          </div>
+          <div class="pc-status-box success" id="pc-window-box">
+            <span class="pc-box-title">Cabin Safety</span>
+            <span class="pc-box-val" id="pc-window-state">Windows Secure</span>
+          </div>
+        </div>
+
+        <!-- 2x2 Metric Cards (Identical to Streamlit EAR/MAR & DMS Fatigue) -->
+        <div class="pc-metrics-grid">
+          <div class="pc-metric-tile">
+            <div class="pc-tile-label">EAR Drowsiness Threshold</div>
+            <div class="pc-tile-value" id="pc-ear-thr">&lt; 0.235 (&gt; 0.9s)</div>
+            <div class="pc-tile-sub" id="pc-ear-current">Live EAR: 0.000</div>
+          </div>
+          <div class="pc-metric-tile">
+            <div class="pc-tile-label">MAR Yawn Threshold</div>
+            <div class="pc-tile-value" id="pc-mar-thr">&gt; 0.58 (&gt; 0.9s)</div>
+            <div class="pc-tile-sub" id="pc-mar-current">Live MAR: 0.000</div>
+          </div>
+          <div class="pc-metric-tile">
+            <div class="pc-tile-label">DMS Fatigue Score</div>
+            <div class="pc-tile-value" id="pc-dms-score" style="color: var(--accent-green);">0% [ATTENTIVE]</div>
+            <div class="pc-tile-sub" id="pc-perclos-sub">PERCLOS: 0.0%</div>
+          </div>
+          <div class="pc-metric-tile">
+            <div class="pc-tile-label">3D Head Pose Kinematics</div>
+            <div class="pc-tile-value" id="pc-pose-angles">P: 0.0° · Y: 0.0°</div>
+            <div class="pc-tile-sub" id="pc-cal-status">Searching face...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Real-time HUD Telemetry Card (Road Safety View) -->
+      <div class="card" id="road-telemetry-card">
+        <div class="card-title">Live Road Inference Telemetry</div>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-family: var(--font-mono); font-size: 0.8rem;">
           <div>Mode: <strong id="hud-telemetry-mode" style="color: var(--accent-teal);">Road Safety</strong></div>
           <div>Latency: <strong id="hud-latency">0.0 ms</strong></div>
           <div>Detections: <strong id="hud-det-count">0</strong></div>
           <div>Active Profile: <strong id="hud-active-profile">Car</strong></div>
-        </div>
-        <div id="hud-dms-stats" style="display: none; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-subtle); font-family: var(--font-mono); font-size: 0.78rem;">
-          <div>DMS Fatigue Index: <strong id="hud-fatigue-score" style="color: var(--accent-green);">0% [ATTENTIVE]</strong></div>
-          <div style="margin-top: 3px;">PERCLOS: <span id="hud-perclos">0.0%</span> · Pose: <span id="hud-pose">P: 0° | Y: 0°</span></div>
         </div>
         <div id="hud-hazards-summary" style="margin-top: 10px; font-size: 0.78rem; color: var(--text-secondary);">
           Ready to capture video stream.

@@ -242,10 +242,13 @@ async def websocket_stream(websocket: WebSocket) -> None:
                 "total_count": len(hazards),
             }
 
-            # If client requested server-rendered overlay, attach compressed JPEG
-            if return_annotated and annotated is not None:
-                _, enc_buf = cv2.imencode(".jpg", annotated, [cv2.IMWRITE_JPEG_QUALITY, 70])
+            # Always attach compressed annotated JPEG frame so mobile displays exact PC visual feedback
+            if annotated is not None:
+                _, enc_buf = cv2.imencode(".jpg", annotated, [cv2.IMWRITE_JPEG_QUALITY, 68])
                 response_data["annotated_b64"] = base64.b64encode(enc_buf).decode("ascii")
+
+            if role == "cabin":
+                response_data["cabin_telemetry"] = getattr(engine, "last_cabin_telemetry", {})
 
             await websocket.send_json(response_data)
 

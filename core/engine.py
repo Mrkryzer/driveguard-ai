@@ -293,6 +293,22 @@ class SafetyEngine:
                     cv2.putText(image, f"PERCLOS: {perclos_pct}% | EAR: {ear_val} (Thr {cal_thr}) | MAR: {mar_val}", (20, 52), cv2.FONT_HERSHEY_SIMPLEX, 0.44, (220, 220, 220), 1, cv2.LINE_AA)
                     cv2.putText(image, f"Pose: P:{head_pose.get('pitch', 0.0)}deg Y:{head_pose.get('yaw', 0.0)}deg | {cal_status}", (20, 72), cv2.FONT_HERSHEY_SIMPLEX, 0.44, (180, 240, 255), 1, cv2.LINE_AA)
 
+                    # Store structured cabin telemetry for client dashboards
+                    self.last_cabin_telemetry = {
+                        "face_detected": True,
+                        "ear": ear_val,
+                        "mar": mar_val,
+                        "severity": sev,
+                        "hazard_type": hazard_type,
+                        "fatigue_score": fatigue_score,
+                        "primary_cause": primary_cause,
+                        "perclos_pct": perclos_pct,
+                        "cal_status": cal_status,
+                        "cal_thr": cal_thr,
+                        "pitch": head_pose.get("pitch", 0.0),
+                        "yaw": head_pose.get("yaw", 0.0),
+                    }
+
                     if hazard_type and sev in ("danger", "caution"):
                         hazards.append({
                             "hazard_type": hazard_type,
@@ -325,6 +341,21 @@ class SafetyEngine:
                                 },
                                 frame=frame,
                             )
+                else:
+                    self.last_cabin_telemetry = {
+                        "face_detected": False,
+                        "ear": None,
+                        "mar": None,
+                        "severity": "safe",
+                        "hazard_type": None,
+                        "fatigue_score": 0,
+                        "primary_cause": "NO_FACE",
+                        "perclos_pct": 0.0,
+                        "cal_status": "SEARCHING",
+                        "cal_thr": self.face_detector.ear_threshold,
+                        "pitch": 0.0,
+                        "yaw": 0.0,
+                    }
             except Exception as exc:
                 logger.error(f"[DrowsinessDetection] Frame processing error: {exc}", exc_info=True)
                 print(f"[DriveGuard CRASH GUARD] Drowsiness Detection failed on frame: {exc}")

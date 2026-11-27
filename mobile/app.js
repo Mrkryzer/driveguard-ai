@@ -57,6 +57,21 @@ const dom = {
   hudFatigueScore: document.getElementById("hud-fatigue-score"),
   hudPerclos: document.getElementById("hud-perclos"),
   hudPose: document.getElementById("hud-pose"),
+  cabinPcContainer: document.getElementById("cabin-pc-container"),
+  roadTelemetryCard: document.getElementById("road-telemetry-card"),
+  pcCabinFps: document.getElementById("pc-cabin-fps"),
+  pcDriverBox: document.getElementById("pc-driver-box"),
+  pcDriverState: document.getElementById("pc-driver-state"),
+  pcWindowBox: document.getElementById("pc-window-box"),
+  pcWindowState: document.getElementById("pc-window-state"),
+  pcEarThr: document.getElementById("pc-ear-thr"),
+  pcEarCurrent: document.getElementById("pc-ear-current"),
+  pcMarThr: document.getElementById("pc-mar-thr"),
+  pcMarCurrent: document.getElementById("pc-mar-current"),
+  pcDmsScore: document.getElementById("pc-dms-score"),
+  pcPerclosSub: document.getElementById("pc-perclos-sub"),
+  pcPoseAngles: document.getElementById("pc-pose-angles"),
+  pcCalStatus: document.getElementById("pc-cal-status"),
   homeVehicleTitle: document.getElementById("home-vehicle-title"),
   metricHazards: document.getElementById("metric-hazards"),
   metricCritical: document.getElementById("metric-critical"),
@@ -184,11 +199,8 @@ function switchMonitoringMode(role) {
     if (dom.btnModeCabin) dom.btnModeCabin.classList.add("active", "cabin");
     if (dom.btnModeRoad) dom.btnModeRoad.classList.remove("active");
     if (dom.hudModePill) dom.hudModePill.innerText = "CABIN DMS";
-    if (dom.hudTelemetryMode) {
-      dom.hudTelemetryMode.innerText = "Cabin DMS";
-      dom.hudTelemetryMode.style.color = "#00B0FF";
-    }
-    if (dom.hudDmsStats) dom.hudDmsStats.style.display = "block";
+    if (dom.cabinPcContainer) dom.cabinPcContainer.style.display = "block";
+    if (dom.roadTelemetryCard) dom.roadTelemetryCard.style.display = "none";
     if (dom.btnLoopDemo) dom.btnLoopDemo.innerText = "🎬 Run Demo Video Loop (Cabin Driver)";
   } else {
     state.currentRole = "forward";
@@ -196,11 +208,8 @@ function switchMonitoringMode(role) {
     if (dom.btnModeRoad) dom.btnModeRoad.classList.add("active");
     if (dom.btnModeCabin) dom.btnModeCabin.classList.remove("active", "cabin");
     if (dom.hudModePill) dom.hudModePill.innerText = "ROAD CAM";
-    if (dom.hudTelemetryMode) {
-      dom.hudTelemetryMode.innerText = "Road Safety";
-      dom.hudTelemetryMode.style.color = "var(--accent-teal)";
-    }
-    if (dom.hudDmsStats) dom.hudDmsStats.style.display = "none";
+    if (dom.cabinPcContainer) dom.cabinPcContainer.style.display = "none";
+    if (dom.roadTelemetryCard) dom.roadTelemetryCard.style.display = "block";
     if (dom.btnLoopDemo) dom.btnLoopDemo.innerText = "🎬 Run Demo Video Loop (Road Obstacles)";
   }
 
@@ -388,27 +397,59 @@ function handleDetections(data) {
     playAudioChime(data.hazard_level);
   }
 
-  // Update Cabin DMS Telemetry stats
-  if (state.currentRole === "cabin" && dom.hudDmsStats) {
-    const drowsyHazards = (data.hazards || []).filter(
-      (h) => h.hazard_type === "drowsiness" || h.hazard_type === "yawning" || h.hazard_type === "distraction"
-    );
-    if (drowsyHazards.length > 0) {
-      const topH = drowsyHazards[0];
-      const score = topH.fatigue_score != null ? topH.fatigue_score : 0;
-      const cause = topH.primary_cause || "ATTENTIVE";
-      dom.hudFatigueScore.innerText = `${score}% [${cause}]`;
-      dom.hudFatigueScore.style.color = topH.severity === "danger" ? "var(--accent-red)" : "var(--accent-amber)";
-      if (topH.perclos_pct != null) dom.hudPerclos.innerText = `${topH.perclos_pct}%`;
-      if (topH.pitch != null && topH.yaw != null) dom.hudPose.innerText = `P: ${topH.pitch}° | Y: ${topH.yaw}°`;
-    } else {
-      dom.hudFatigueScore.innerText = "0% [ATTENTIVE]";
-      dom.hudFatigueScore.style.color = "var(--accent-green)";
+  // Update PC-Matched Cabin Monitor Metrics
+  if (state.currentRole === "cabin") {
+    if (dom.pcCabinFps) {
+      dom.pcCabinFps.innerText = `${state.fps.toFixed(1)} FPS`;
+    }
+    const ct = data.cabin_telemetry || {};
+    if (dom.pcEarCurrent) {
+      dom.pcEarCurrent.innerText = `Live EAR: ${ct.ear != null ? Number(ct.ear).toFixed(3) : "--"}`;
+    }
+    if (dom.pcMarCurrent) {
+      dom.pcMarCurrent.innerText = `Live MAR: ${ct.mar != null ? Number(ct.mar).toFixed(3) : "--"}`;
+    }
+    if (dom.pcEarThr && ct.cal_thr != null) {
+      dom.pcEarThr.innerText = `< ${Number(ct.cal_thr).toFixed(3)} (> 0.9s)`;
+    }
+    if (dom.pcDriverBox && dom.pcDriverState) {
+      if (ct.severity === "danger" || ct.severity === "caution") {
+        dom.pcDriverBox.className = "pc-status-box danger";
+        dom.pcDriverState.innerText = `ALERT: ${ct.primary_cause || "Drowsiness"}`;
+        dom.pcDmsScore.innerText = `${ct.fatigue_score || 0}% [${ct.primary_cause}]`;
+        dom.pcDmsScore.style.color = "var(--accent-red)";
+      } else {
+        dom.pcDriverBox.className = "pc-status-box success";
+        dom.pcDriverState.innerText = "Alert / Attentive";
+        dom.pcDmsScore.innerText = `${ct.fatigue_score || 0}% [${ct.primary_cause || "ATTENTIVE"}]`;
+        dom.pcDmsScore.style.color = "var(--accent-green)";
+      }
+    }
+    if (dom.pcPerclosSub) {
+      dom.pcPerclosSub.innerText = `PERCLOS: ${ct.perclos_pct != null ? ct.perclos_pct : 0.0}%`;
+    }
+    if (dom.pcPoseAngles) {
+      dom.pcPoseAngles.innerText = `P: ${ct.pitch != null ? ct.pitch : 0.0}° · Y: ${ct.yaw != null ? ct.yaw : 0.0}°`;
+    }
+    if (dom.pcCalStatus) {
+      dom.pcCalStatus.innerText = ct.cal_status || "Attentive";
+    }
+
+    // Passenger window intrusion state (exact PC match)
+    const windowHazards = (data.hazards || []).filter((h) => String(h.hazard_type).includes("window"));
+    if (dom.pcWindowBox && dom.pcWindowState) {
+      if (windowHazards.length > 0) {
+        dom.pcWindowBox.className = "pc-status-box danger";
+        dom.pcWindowState.innerText = `HAZARD: ${windowHazards.length} Intrusion(s)`;
+      } else {
+        dom.pcWindowBox.className = "pc-status-box success";
+        dom.pcWindowState.innerText = "Windows Secure";
+      }
     }
   }
 
   updateAlertBadge(data.hazard_level, data.danger_count, data.caution_count);
-  renderCanvasOverlays(data.hazards || [], dom.canvas.width, dom.canvas.height);
+  renderCanvasOverlays(data.hazards || [], dom.canvas.width, dom.canvas.height, data.annotated_b64);
 }
 
 function updateAlertBadge(level, dangerCount = 0, cautionCount = 0) {
@@ -425,8 +466,22 @@ function updateAlertBadge(level, dangerCount = 0, cautionCount = 0) {
   }
 }
 
-function renderCanvasOverlays(hazards, canvasW, canvasH) {
+function renderCanvasOverlays(hazards, canvasW, canvasH, annotatedB64) {
   const ctx = dom.canvas.getContext("2d");
+
+  // 1. If server provides server-rendered annotated frame, render it 1:1 matching PC Streamlit view
+  if (annotatedB64) {
+    if (!state.annotatedImg) {
+      state.annotatedImg = new Image();
+    }
+    state.annotatedImg.onload = () => {
+      ctx.clearRect(0, 0, canvasW, canvasH);
+      ctx.drawImage(state.annotatedImg, 0, 0, canvasW, canvasH);
+    };
+    state.annotatedImg.src = "data:image/jpeg;base64," + annotatedB64;
+    return;
+  }
+
   ctx.clearRect(0, 0, canvasW, canvasH);
 
   if (!hazards || hazards.length === 0) return;
