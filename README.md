@@ -173,21 +173,72 @@ DriveGuard AI supports both physical hardware devices and recorded test videos:
 ```
 miniprjrct/
 ├── alerts/                     # Voice synthesizer & notification dispatch
-├── core/                       # Central SafetyEngine, config & vehicle profile managers
-├── dashboard/                  # Streamlit command center multi-page views
+│   ├── alert_manager.py        # Priority arbiter & rate limiter
+│   ├── notification_manager.py # On-screen notification HUD
+│   └── voice_alert.py          # Non-blocking Windows SAPI5 / pyttsx3 speech
+├── core/                       # Central orchestration & domain managers
+│   ├── config_manager.py       # YAML hot-reloading & configuration loader
+│   ├── engine.py               # Central SafetyEngine orchestrating road & cabin pipelines
+│   ├── event_manager.py        # Central event bus dispatching to database & alerts
+│   └── vehicle_manager.py      # Vehicle profiles (Hatchback, Sedan, SUV, Bus, Truck)
+├── dashboard/                  # Streamlit desktop command center
+│   ├── live_monitor.py         # Real-time dual camera HUD streaming
+│   ├── overview.py             # Telemetry gauges & KPI summary
+│   ├── workbench_view.py       # Frame-by-frame forensic incident analysis
+│   ├── incidents_view.py       # Incident table with snapshot viewer
+│   ├── map_view.py             # GPS incident mapping & road hazard heatmaps
+│   ├── vehicle_view.py         # Dynamic vehicle calibration & profiles
+│   ├── settings_view.py        # Camera inputs & threshold controls
+│   ├── state.py                # Session state lifecycle manager
+│   └── styles.py               # Glassmorphic dark UI styling
 ├── database/                   # SQLite WAL connection & event schema
-├── data/                       # Local SQLite database & sample video clips
-├── models/                     # YOLOv8 weights & MediaPipe Tasks bundles
-├── modules/
-│   ├── object_detection/       # YOLOv8 + ByteTrack + Distance estimator
-│   ├── pothole_detection/      # Road distress + Speed-aware TTC warning
-│   ├── drowsiness_detection/   # FaceLandmarker + EAR & MAR fatigue monitor
-│   └── window_monitoring/      # PoseLandmarker + Window intrusion checker
+│   ├── db.py                   # High-concurrency SQLite WAL engine
+│   └── models.py               # Incident, telemetry, and system log schemas
+├── mobile/                     # Mobile-first Progressive Web App (PWA)
+│   ├── index.html              # Responsive cockpit HUD & touch controls
+│   ├── app.js                  # WebSocket client, voice synth & offline fallback
+│   ├── style.css               # Touch-friendly glassmorphism mobile styling
+│   ├── manifest.json           # Web app manifest for iOS/Android home screen
+│   ├── service-worker.js       # Offline asset caching & PWA service worker
+│   ├── sample_cabin.mp4        # Verified cabin test video with hand/head intrusions
+│   └── sample_road.mp4         # Sample road video with vehicles & pedestrians
+├── models/                     # Neural weights & task bundles
+│   ├── yolov8n.pt              # YOLOv8 Nano forward object detection model
+│   ├── pothole_yolov8s.pt      # Fine-tuned road pothole detection model
+│   ├── face_landmarker.task    # MediaPipe 478-point facial mesh bundle
+│   └── pose_landmarker_lite.task # MediaPipe 33-point skeletal pose bundle
+├── modules/                    # Pluggable computer vision subsystems
+│   ├── drowsiness_detection/   # Driver Monitoring System (DMS)
+│   │   ├── dms_analyzer.py     # Driver fatigue & distraction evaluator
+│   │   ├── eye_analyzer.py     # EAR & PERCLOS calculator
+│   │   ├── face_detector.py    # MediaPipe FaceLandmarker pipeline
+│   │   ├── head_pose.py        # 3D Head orientation (Pitch, Yaw, Roll)
+│   │   └── yawning_detector.py # Mouth Aspect Ratio (MAR) yawning tracker
+│   ├── object_detection/       # Forward Collision Warning (FCW)
+│   │   ├── detector.py         # YOLOv8 object detector
+│   │   ├── distance_estimator.py # Pinhole camera distance & TTC calculator
+│   │   └── tracker.py          # ByteTrack multi-object association
+│   ├── pothole_detection/      # Road Hazard Warning (RHW)
+│   │   ├── detector.py         # Road distress classifier
+│   │   ├── pothole_logger.py   # Geospatial road hazard logger
+│   │   └── speed_analyzer.py   # Vehicle speed & impact risk calculator
+│   └── window_monitoring/      # Passenger Window Safety System
+│       ├── boundary_analyzer.py# Ray-casting window polygon collision detector
+│       └── pose_detector.py    # MediaPipe PoseLandmarker skeleton tracker
+├── scripts/                    # Utilities & synthetic data generators
+│   └── generate_cabin_demo.py  # Cabin intrusion & micro-sleep generator
 ├── snapshots/                  # Incident JPEG evidence captures
-├── utils/                      # Camera stream reader, GPS parser & polygon math
-├── app.py                      # Main Streamlit application entry point
-├── config.yaml                 # Master configuration file
+├── utils/                      # Hardware, math, and video utilities
+│   ├── camera.py               # Robust OpenCV video stream capture
+│   ├── gps.py                  # NMEA GPS serial reader & kinematic simulator
+│   └── helpers.py              # Bounding box geometry & polygon math
+├── app.py                      # Main Streamlit desktop application
+├── server.py                   # Starlette / Uvicorn ASGI WebSocket & HTTP server
+├── config.yaml                 # Master system configuration file
+├── netlify.toml                # Netlify deployment configuration for mobile PWA
 ├── requirements.txt            # Python dependencies
+├── run_driveguard.bat          # Desktop Streamlit one-click launcher
+├── run_mobile.bat              # Mobile server one-click launcher
 └── test_integration.py         # 8-point automated test suite
 ```
 
