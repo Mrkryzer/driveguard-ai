@@ -1,22 +1,64 @@
-# DriveGuard AI — One Safety Engine for Any Vehicle
+# DriveGuard AI — Every Journey. Safer.
 
 [![Python 3.11](https://img.shields.io/badge/Python-3.11.9-blue.svg)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/Backend-FastAPI%20%2B%20WebSockets-009688.svg)](https://fastapi.tiangolo.com/)
+[![React](https://img.shields.io/badge/Frontend-React%20%2B%20Vite%20PWA-2498F5.svg)](https://react.dev/)
 [![YOLOv8](https://img.shields.io/badge/Ultralytics-YOLOv8-green.svg)](https://github.com/ultralytics/ultralytics)
 [![MediaPipe Tasks](https://img.shields.io/badge/MediaPipe-Tasks%20Vision-orange.svg)](https://ai.google.dev/edge/mediapipe/solutions/guide)
-[![Streamlit](https://img.shields.io/badge/Dashboard-Streamlit-FF4B4B.svg)](https://streamlit.io/)
 [![SQLite WAL](https://img.shields.io/badge/Database-SQLite%20WAL-003B57.svg)](https://www.sqlite.org/)
 
-DriveGuard AI is an intelligent, edge-optimized multi-vehicle safety and driver-assistance platform. Engineered specifically to run smoothly on standard CPU systems (such as Intel Core i5 laptops and embedded vehicle edge computers), it unifies forward collision avoidance, road distress detection, driver alertness tracking, and cabin passenger safety into a single, cohesive engine.
+DriveGuard AI is an AI-powered **Driver Monitoring System (DMS)** and vehicle safety platform engineered to detect driver drowsiness, prolonged eye closure, yawning, visual distraction, and cabin mobile phone usage in real time on consumer CPUs.
 
-> 📚 **Technical Documentation & Benchmarks:**  
-> - Full Technical Architecture Paper: [TECHNICAL_REPORT.md](file:///c:/Users/abhin/Downloads/miniprjrct/TECHNICAL_REPORT.md)  
-> - Presentation & Defense Guide: [PRESENTATION_GUIDE.md](file:///c:/Users/abhin/Downloads/miniprjrct/PRESENTATION_GUIDE.md)  
-> - Production & Cloud Deployment Guide: [DEPLOYMENT_GUIDE.md](file:///c:/Users/abhin/Downloads/miniprjrct/DEPLOYMENT_GUIDE.md)  
-> - Empirical Benchmark & Validation Suite: `python test_benchmark.py`
+> 📚 **Technical Documentation & Guides:**  
+> - **Phase 3 Live Demonstration Guide:** [PHASE3_DEMO_GUIDE.md](file:///c:/Users/abhin/Downloads/miniprjrct/PHASE3_DEMO_GUIDE.md)  
+> - **Environment Config Example:** [.env.example](file:///c:/Users/abhin/Downloads/miniprjrct/.env.example)  
+> - **Technical Architecture Report:** [TECHNICAL_REPORT.md](file:///c:/Users/abhin/Downloads/miniprjrct/TECHNICAL_REPORT.md)  
+> - **Empirical Benchmark Suite:** `python test_benchmark.py`
 
 ---
 
-## 🌟 Key Highlights & Architecture
+## 📱 Mobile-First PWA + FastAPI Quickstart (Phase 3 Platform)
+
+### 1. Backend Setup (FastAPI + Existing Python AI)
+```powershell
+# Activate Python 3.11 environment
+.venv311\Scripts\Activate.ps1
+
+# Install dependencies (includes FastAPI, Uvicorn, Ultralytics, MediaPipe, OpenCV)
+pip install -r requirements.txt
+
+# Run real evaluation metrics on the labelled test frames (stores results in SQLite)
+python -m backend.evaluation.evaluate_models
+```
+
+### 2. Frontend Setup (React + Vite + Tailwind + PWA)
+```powershell
+cd frontend
+npm install
+npm run build
+cd ..
+```
+
+### 3. Run the Integrated Production Server
+```powershell
+.venv311\Scripts\python.exe -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
+```
+- **Desktop & Mobile PWA App:** Open `http://localhost:8000`
+- **Development Mode (Hot Reload):** Run backend on `:8000` and `npm --prefix frontend run dev` on `:5173`.
+- **Note on Mobile Camera Access:** Browser `navigator.mediaDevices.getUserMedia` requires HTTPS (or `localhost`). On Android devices over LAN, serve over HTTPS/tunnel or use the built-in **Demo Video** option in Live Monitoring. AI inference requires an active FastAPI backend connection.
+
+### 4. Automated Test Suites
+```powershell
+# FastAPI REST, WebSocket, blink vs prolonged closure, yawn, distraction & phone tests
+.venv311\Scripts\pytest.exe tests/test_dms_platform.py -v
+
+# Legacy multi-vehicle SafetyEngine integration tests
+.venv311\Scripts\python.exe test_integration.py
+```
+
+---
+
+## 🌟 Legacy Multi-Vehicle Safety Architecture (Preserved)
 
 - **Single Safety Engine (`core/engine.py`):** Coordinates forward and cabin video streams, steps GPS telemetry, schedules inference across active AI models, and evaluates safety polygons and Time-To-Collision (TTC) thresholds.
 - **Configurable Multi-Vehicle Profiles (`core/vehicle_manager.py`):** Tailored safety suites for **Bus**, **Car / Cab**, **Truck**, and **Two-Wheeler / Auto**.

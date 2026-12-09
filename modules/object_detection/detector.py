@@ -58,12 +58,17 @@ class ObjectDetector:
         self.track_gate = TrackGate()
 
         # Locate model weights
+        root_dir = Path(__file__).resolve().parents[2]
         model_name = obj_cfg.get("model", "yolov8n.pt")
         candidates = [
             Path(model_name),
+            root_dir / model_name,
             Path("models") / Path(model_name).name,
+            root_dir / "models" / Path(model_name).name,
             Path("models") / "yolov8n.pt",
+            root_dir / "models" / "yolov8n.pt",
             Path("yolov8n.pt"),
+            root_dir / "yolov8n.pt",
         ]
         self.model_path: Path | None = None
         for cand in candidates:
@@ -195,4 +200,49 @@ class ObjectDetector:
             })
 
         return detections
+
+    def detect_cabin_objects(
+        self,
+        frame,
+        classes: tuple[int, ...] = (67,),
+        conf_threshold: float | None = None,
+    ) -> list[dict]:
+        """Detect cabin objects (default: COCO class 67 'cell phone') using the loaded YOLOv8n weights."""
+        if self.model is None or frame is None:
+            return []
+
+        conf_thr = float(conf_threshold if conf_threshold is not None else max(0.28, self.conf_threshold - 0.1))
+        t0 = time.perf_counter()
+        try:
+            results = self.model.predict(
+                source=frame,
+                classes=list(classes),
+                conf=conf_thr,
+                iou=self.iou_threshold,
+                imgsz=320,
+                device=self.device,
+                verbose=False,
+            )
+        except Exception as exc:
+            logger.warning(f"Cabin object detection failed: {exc}")
+            return []
+        elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+
+        if not results or results[0].boxes is None:
+            return []
+
+        items = []
+        for box in results[0].boxes:
+            coords = box.xyxy[0].tolist()
+            conf = float(box.conf[0])
+            cls_id = int(box.cls[0])
+            class_name = self.model.names.get(cls_id, f"obj_{cls_id}")
+            items.append({
+                "class_id": cls_id,
+                "class_name": class_name,
+                "confidence": round(conf, 3),
+                "box": [round(c, 1) for c in coords],
+                "inference_ms": elapsed_ms,
+            })
+        return items
 

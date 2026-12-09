@@ -35,3 +35,6 @@ Thumbs.db
 runs/
 .ultralytics/
 .yolo/
+frontend/node_modules/
+frontend/.tmp/
+frontend/dist/

@@ -42,7 +42,10 @@ class FaceDetector:
         self.yawn_seconds = float(drowsy_cfg.get("yawn_seconds", 0.9))
         self.min_confidence = float(drowsy_cfg.get("min_face_confidence", 0.5))
 
-        self.model_path = Path("models/face_landmarker.task")
+        root_dir = Path(__file__).resolve().parents[2]
+        local_model = Path("models/face_landmarker.task")
+        root_model = root_dir / "models/face_landmarker.task"
+        self.model_path = local_model if local_model.exists() else root_model
         self.detector: Any = None
         self._error: str | None = None
 

@@ -57,15 +57,17 @@ def generate_cabin_demo():
 
         # Phase 4 (Frames 130 - 180): Driver Micro-Sleep (eyes closed > 1.0s)
         if frame_idx >= 130:
-            # Mask eyes completely with skin tone to guarantee EAR < 0.15
-            cv2.ellipse(curr_face, (45, 65), (16, 8), 0, 0, 360, (110, 130, 160), -1)
-            cv2.ellipse(curr_face, (105, 65), (16, 8), 0, 0, 360, (110, 130, 160), -1)
-            driver_y = 150
+            # Close actual eyelid coordinates (left ~42,16; right ~83,16) with thin closed lid seam
+            cv2.ellipse(curr_face, (42, 16), (11, 5), 0, 0, 360, (140, 158, 182), -1)
+            cv2.ellipse(curr_face, (83, 16), (11, 5), 0, 0, 360, (140, 158, 182), -1)
+            cv2.line(curr_face, (34, 17), (50, 17), (55, 62, 72), 1)
+            cv2.line(curr_face, (75, 17), (91, 17), (55, 62, 72), 1)
+            driver_y = 148
         else:
-            # Normal awake driver (brief 1-frame blink around frame 20)
+            # Normal awake driver (brief 1-frame blink around frame 20 & 75)
             if frame_idx in (20, 75):
-                cv2.ellipse(curr_face, (45, 65), (14, 4), 0, 0, 360, (110, 130, 160), -1)
-                cv2.ellipse(curr_face, (105, 65), (14, 4), 0, 0, 360, (110, 130, 160), -1)
+                cv2.ellipse(curr_face, (42, 16), (10, 4), 0, 0, 360, (140, 158, 182), -1)
+                cv2.ellipse(curr_face, (83, 16), (10, 4), 0, 0, 360, (140, 158, 182), -1)
             driver_y = 130
 
         driver_x = 175
@@ -88,9 +90,9 @@ def generate_cabin_demo():
         elif 90 <= frame_idx < 130:
             pass_x = 440
             pass_y = 120
-        # Phase 4: Frames 130 - 180 -> Seated normally while driver micro-sleeps
+        # Phase 4: Frames 130 - 180 -> Seated cleanly in passenger seat while driver micro-sleeps
         else:
-            pass_x = 310
+            pass_x = 335
             pass_y = 135
 
         # Stamp passenger body with boundary protection
