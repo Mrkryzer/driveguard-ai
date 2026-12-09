@@ -35,6 +35,10 @@ export default defineConfig({
         ],
       },
       workbox: {
+        cacheId: "driveguard-ios-light-v3",
+        cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true,
         globPatterns: ["**/*.{js,css,html,svg,png,ico}"],
         runtimeCaching: [
           {

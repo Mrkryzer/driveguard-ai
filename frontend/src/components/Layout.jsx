@@ -15,7 +15,7 @@ const NAV_ITEMS = [
   { to: "/monitor", label: "Monitor", icon: Video },
   { to: "/alerts", label: "Alerts", icon: Bell },
   { to: "/analytics", label: "Analytics", icon: BarChart2 },
-  { to: "/models", label: "Models", icon: Cpu },
+  { to: "/models", label: "AI Models", icon: Cpu },
   { to: "/settings", label: "Settings", icon: Settings },
 ];
 

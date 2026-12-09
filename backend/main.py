@@ -90,10 +90,16 @@ def create_app() -> FastAPI:
             # Do not shadow API or WebSocket paths
             if full_path.startswith("api/") or full_path.startswith("ws/"):
                 raise HTTPException(status_code=404, detail="Not found")
+            no_cache_headers = {
+                "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+                "Pragma": "no-cache",
+            }
             candidate = dist_dir / full_path
             if full_path and candidate.exists() and candidate.is_file():
+                if full_path in ("sw.js", "registerSW.js", "manifest.webmanifest", "index.html"):
+                    return FileResponse(str(candidate), headers=no_cache_headers)
                 return FileResponse(str(candidate))
-            return FileResponse(str(dist_dir / "index.html"))
+            return FileResponse(str(dist_dir / "index.html"), headers=no_cache_headers)
 
     return app
 

@@ -10,6 +10,7 @@
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter,
       system-ui, sans-serif;
     overscroll-behavior-y: contain;
+    -webkit-font-smoothing: antialiased;
   }
 }
 
@@ -28,12 +29,48 @@
 .ios-card {
   background-color: #ffffff;
   border: 1px solid #e8edf3;
-  box-shadow: 0 1px 2px rgba(23, 32, 51, 0.04), 0 4px 14px rgba(23, 32, 51, 0.03);
+  box-shadow: 0 1px 2px rgba(23, 32, 51, 0.03), 0 4px 12px rgba(23, 32, 51, 0.025);
 }
 
 .ios-tabbar {
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   border-top: 1px solid #e8edf3;
+}
+
+/* Minimal Apple iOS Range Slider */
+input[type="range"].ios-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].ios-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #d5dde7;
+  box-shadow: 0 1px 4px rgba(23, 32, 51, 0.16), 0 0 0 1px rgba(23, 32, 51, 0.03);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+input[type="range"].ios-slider:active::-webkit-slider-thumb {
+  transform: scale(1.08);
+  box-shadow: 0 2px 8px rgba(40, 120, 232, 0.25);
+}
+
+input[type="range"].ios-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #d5dde7;
+  box-shadow: 0 1px 4px rgba(23, 32, 51, 0.16);
 }
