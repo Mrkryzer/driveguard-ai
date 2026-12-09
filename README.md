@@ -1,13 +1,14 @@
-# DriveGuard AI — Every Journey. Safer.
+# DRIVEGUARD AI — Intelligent Driver Detection System
 
 [![Python 3.11](https://img.shields.io/badge/Python-3.11.9-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/Backend-FastAPI%20%2B%20WebSockets-009688.svg)](https://fastapi.tiangolo.com/)
-[![React](https://img.shields.io/badge/Frontend-React%20%2B%20Vite%20PWA-2498F5.svg)](https://react.dev/)
+[![React](https://img.shields.io/badge/Frontend-React%20%2B%20Vite%20PWA-2878E8.svg)](https://react.dev/)
 [![YOLOv8](https://img.shields.io/badge/Ultralytics-YOLOv8-green.svg)](https://github.com/ultralytics/ultralytics)
 [![MediaPipe Tasks](https://img.shields.io/badge/MediaPipe-Tasks%20Vision-orange.svg)](https://ai.google.dev/edge/mediapipe/solutions/guide)
 [![SQLite WAL](https://img.shields.io/badge/Database-SQLite%20WAL-003B57.svg)](https://www.sqlite.org/)
 
-DriveGuard AI is an AI-powered **Driver Monitoring System (DMS)** and vehicle safety platform engineered to detect driver drowsiness, prolonged eye closure, yawning, visual distraction, and cabin mobile phone usage in real time on consumer CPUs.
+**Category:** Driver Monitoring System (DMS)  
+An AI-powered Driver Monitoring System that uses computer vision to detect driver presence, drowsiness, eye closure, yawning, distraction and other observable driver behaviours, providing real-time safety alerts.
 
 > 📚 **Technical Documentation & Guides:**  
 > - **Phase 3 Live Demonstration Guide:** [PHASE3_DEMO_GUIDE.md](file:///c:/Users/abhin/Downloads/miniprjrct/PHASE3_DEMO_GUIDE.md)  

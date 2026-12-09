@@ -9,11 +9,12 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["icons/icon-192.png", "icons/icon-512.png", "favicon.svg"],
       manifest: {
-        name: "DriveGuard AI — Driver Monitoring",
+        name: "DriveGuard AI — Driver Monitoring System",
         short_name: "DriveGuard AI",
-        description: "Every Journey. Safer. Real-time AI Driver Monitoring System.",
-        theme_color: "#07111F",
-        background_color: "#07111F",
+        description:
+          "Intelligent Driver Detection System. An AI-powered Driver Monitoring System (DMS).",
+        theme_color: "#F5F7FA",
+        background_color: "#F5F7FA",
         display: "standalone",
         orientation: "portrait-primary",
         start_url: "/",

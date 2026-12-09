@@ -61,17 +61,19 @@ export function SettingsPage({ backendOnline, onRefreshHealth }) {
 
   return (
     <div className="space-y-5 max-w-3xl">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-semibold text-white">Settings</h1>
-          <p className="text-sm text-[#94A9BD]">
-            Camera preferences, AI threshold calibration, audio alerts, and privacy controls.
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#172033]">
+            Settings
+          </h1>
+          <p className="text-sm text-[#8490A2]">
+            Camera preferences, DMS thresholds, audio warnings, and privacy settings.
           </p>
         </div>
 
         <button
           onClick={handleSave}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2498F5] hover:bg-[#35A3FB] text-white text-sm font-semibold"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#2878E8] hover:bg-[#1F68CF] text-white text-sm font-semibold transition-colors shadow-sm shrink-0"
         >
           {savedBanner ? <Check className="w-4 h-4" /> : <Save className="w-4 h-4" />}
           {savedBanner ? "Saved" : "Save Settings"}
@@ -79,15 +81,15 @@ export function SettingsPage({ backendOnline, onRefreshHealth }) {
       </div>
 
       {/* Camera Selection */}
-      <section className="automotive-card rounded-2xl p-5 space-y-3">
-        <div className="flex items-center gap-2 text-sm font-semibold text-white">
-          <Camera className="w-4 h-4 text-[#56C8FF]" />
-          Camera Selection &amp; HTTPS Notice
+      <section className="ios-card rounded-xl p-5 space-y-3">
+        <div className="flex items-center gap-2 text-sm font-semibold text-[#172033]">
+          <Camera className="w-4 h-4 text-[#2878E8]" />
+          Camera Selection
         </div>
         <select
           value={selectedCamera}
           onChange={(e) => setSelectedCamera(e.target.value)}
-          className="w-full rounded-xl bg-[#07111F] border border-[#1C324B] px-3.5 py-2.5 text-sm text-white"
+          className="w-full rounded-lg bg-[#F5F7FA] border border-[#E8EDF3] px-3.5 py-2.5 text-sm text-[#172033] focus:outline-none focus:border-[#2878E8]"
         >
           <option value="">Default Front-Facing Camera (facingMode: user)</option>
           {devices.map((d, i) => (
@@ -96,21 +98,21 @@ export function SettingsPage({ backendOnline, onRefreshHealth }) {
             </option>
           ))}
         </select>
-        <p className="text-xs text-[#94A9BD]">
-          Mobile browsers require HTTPS (or localhost) for camera access via getUserMedia. AI inference
-          requires an active FastAPI backend connection.
+        <p className="text-xs text-[#8490A2]">
+          Browser camera access requires HTTPS (or localhost). AI inference requires an active FastAPI
+          backend connection.
         </p>
       </section>
 
-      {/* AI Thresholds & Audio Preferences */}
-      <section className="automotive-card rounded-2xl p-5 space-y-4">
-        <div className="flex items-center gap-2 text-sm font-semibold text-white">
-          <Settings className="w-4 h-4 text-[#2498F5]" />
-          Monitoring Preferences &amp; Thresholds
+      {/* Monitoring Thresholds */}
+      <section className="ios-card rounded-xl p-5 space-y-4">
+        <div className="flex items-center gap-2 text-sm font-semibold text-[#172033]">
+          <Settings className="w-4 h-4 text-[#2878E8]" />
+          Driver Monitoring Thresholds
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <label className="block text-xs text-[#94A9BD] space-y-1">
+          <label className="block text-xs text-[#8490A2] font-medium space-y-1.5">
             <span>EAR Closure Threshold ({settings.ear_threshold})</span>
             <input
               type="range"
@@ -121,11 +123,11 @@ export function SettingsPage({ backendOnline, onRefreshHealth }) {
               onChange={(e) =>
                 setSettings({ ...settings, ear_threshold: parseFloat(e.target.value) })
               }
-              className="w-full accent-[#2498F5]"
+              className="w-full accent-[#2878E8]"
             />
           </label>
 
-          <label className="block text-xs text-[#94A9BD] space-y-1">
+          <label className="block text-xs text-[#8490A2] font-medium space-y-1.5">
             <span>Prolonged Closure Duration ({settings.ear_close_seconds}s)</span>
             <input
               type="range"
@@ -136,11 +138,11 @@ export function SettingsPage({ backendOnline, onRefreshHealth }) {
               onChange={(e) =>
                 setSettings({ ...settings, ear_close_seconds: parseFloat(e.target.value) })
               }
-              className="w-full accent-[#2498F5]"
+              className="w-full accent-[#2878E8]"
             />
           </label>
 
-          <label className="block text-xs text-[#94A9BD] space-y-1">
+          <label className="block text-xs text-[#8490A2] font-medium space-y-1.5">
             <span>Head Yaw Distraction Threshold ({settings.yaw_threshold_deg}°)</span>
             <input
               type="range"
@@ -151,11 +153,11 @@ export function SettingsPage({ backendOnline, onRefreshHealth }) {
               onChange={(e) =>
                 setSettings({ ...settings, yaw_threshold_deg: parseFloat(e.target.value) })
               }
-              className="w-full accent-[#2498F5]"
+              className="w-full accent-[#2878E8]"
             />
           </label>
 
-          <label className="block text-xs text-[#94A9BD] space-y-1">
+          <label className="block text-xs text-[#8490A2] font-medium space-y-1.5">
             <span>Phone Confidence Threshold ({settings.phone_confidence_threshold})</span>
             <input
               type="range"
@@ -166,49 +168,49 @@ export function SettingsPage({ backendOnline, onRefreshHealth }) {
               onChange={(e) =>
                 setSettings({ ...settings, phone_confidence_threshold: parseFloat(e.target.value) })
               }
-              className="w-full accent-[#2498F5]"
+              className="w-full accent-[#2878E8]"
             />
           </label>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-4 pt-2">
-          <label className="flex items-center gap-2.5 text-sm text-white cursor-pointer">
+        <div className="flex flex-col sm:flex-row gap-4 pt-2 border-t border-[#E8EDF3]">
+          <label className="flex items-center gap-2.5 text-sm text-[#172033] font-medium cursor-pointer">
             <input
               type="checkbox"
               checked={settings.audio_alerts_enabled}
               onChange={(e) =>
                 setSettings({ ...settings, audio_alerts_enabled: e.target.checked })
               }
-              className="w-4 h-4 accent-[#2498F5]"
+              className="w-4 h-4 accent-[#2878E8] rounded"
             />
-            <Volume2 className="w-4 h-4 text-[#56C8FF]" />
+            <Volume2 className="w-4 h-4 text-[#2878E8]" />
             Browser Speech &amp; Tone Warnings
           </label>
 
-          <label className="flex items-center gap-2.5 text-sm text-white cursor-pointer">
+          <label className="flex items-center gap-2.5 text-sm text-[#172033] font-medium cursor-pointer">
             <input
               type="checkbox"
               checked={settings.phone_detection_enabled}
               onChange={(e) =>
                 setSettings({ ...settings, phone_detection_enabled: e.target.checked })
               }
-              className="w-4 h-4 accent-[#2498F5]"
+              className="w-4 h-4 accent-[#2878E8] rounded"
             />
             YOLOv8n Phone Detection
           </label>
         </div>
       </section>
 
-      {/* Connection Status */}
-      <section className="automotive-card rounded-2xl p-5 space-y-3">
+      {/* Backend Connection */}
+      <section className="ios-card rounded-xl p-5 space-y-3">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm font-semibold text-white">
-            <Server className="w-4 h-4 text-[#56C8FF]" />
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#172033]">
+            <Server className="w-4 h-4 text-[#2878E8]" />
             Backend Connection
           </div>
           <span
-            className={`text-xs font-medium ${
-              backendOnline ? "text-emerald-400" : "text-red-400"
+            className={`text-xs font-semibold ${
+              backendOnline ? "text-[#16A36A]" : "text-[#E5484D]"
             }`}
           >
             {backendOnline ? "Connected" : "Unreachable"}
@@ -218,25 +220,26 @@ export function SettingsPage({ backendOnline, onRefreshHealth }) {
           type="text"
           value={backendUrl}
           onChange={(e) => setBackendUrl(e.target.value)}
-          placeholder="Leave blank for same-origin / Vite proxy (e.g. http://192.168.1.10:8000)"
-          className="w-full rounded-xl bg-[#07111F] border border-[#1C324B] px-3.5 py-2.5 text-sm font-mono text-white"
+          placeholder="Leave blank for same-origin / Vite proxy (e.g. https://your-backend-url)"
+          className="w-full rounded-lg bg-[#F5F7FA] border border-[#E8EDF3] px-3.5 py-2.5 text-sm font-mono text-[#172033] focus:outline-none focus:border-[#2878E8]"
         />
       </section>
 
       {/* Privacy & About */}
-      <section className="automotive-card rounded-2xl p-5 space-y-3">
-        <div className="flex items-center gap-2 text-sm font-semibold text-white">
-          <Shield className="w-4 h-4 text-emerald-400" />
-          Privacy &amp; Data Policy
+      <section className="ios-card rounded-xl p-5 space-y-3">
+        <div className="flex items-center gap-2 text-sm font-semibold text-[#172033]">
+          <Shield className="w-4 h-4 text-[#16A36A]" />
+          Privacy &amp; About DriveGuard AI
         </div>
-        <p className="text-xs sm:text-sm text-[#94A9BD]">
-          DriveGuard AI processes camera frames in memory and does NOT record or store continuous
-          raw video by default. Only structured detection timestamps, telemetry metrics, and
-          alerts are stored in the local SQLite database.
+        <p className="text-xs sm:text-sm text-[#8490A2] leading-relaxed">
+          DriveGuard AI is an AI-powered Driver Monitoring System (DMS) that uses computer vision to
+          detect driver presence, drowsiness, eye closure, yawning, distraction and other observable
+          driver behaviours, providing real-time safety alerts. Camera frames are processed in memory
+          and continuous raw video is not stored by default.
         </p>
-        <div className="pt-2 border-t border-[#1C324B] flex items-center gap-2 text-xs text-[#94A9BD]">
-          <Info className="w-4 h-4 text-[#2498F5]" />
-          <span>DriveGuard AI v2.0 • Every Journey. Safer. • Phase 3 Prototype</span>
+        <div className="pt-2 border-t border-[#E8EDF3] flex items-center gap-2 text-xs text-[#8490A2]">
+          <Info className="w-4 h-4 text-[#2878E8]" />
+          <span>DRIVEGUARD AI — Intelligent Driver Detection System • Driver Monitoring System (DMS)</span>
         </div>
       </section>
     </div>

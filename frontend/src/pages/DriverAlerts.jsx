@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { BellRing, CheckCircle2, AlertTriangle, ShieldAlert, Volume2 } from "lucide-react";
+import { CheckCircle2, AlertTriangle, ShieldAlert, Volume2 } from "lucide-react";
 import { api } from "../services/api";
 import { triggerAlertAudio, unlockBrowserAudio } from "../services/speech";
 
@@ -38,26 +38,31 @@ export function DriverAlerts() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-semibold text-white">Driver Alerts</h1>
-          <p className="text-sm text-[#94A9BD]">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#172033]">
+            Driver Alerts
+          </h1>
+          <p className="text-sm text-[#8490A2]">
             Deduplicated driver warnings, severity classification, and recommended actions.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          {["ALL", "CRITICAL", "WARNING"].map((f) => (
-            <button
-              key={f}
-              onClick={() => setFilter(f)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
-                filter === f
-                  ? "bg-[#2498F5]/20 border-[#2498F5] text-[#56C8FF]"
-                  : "bg-[#0D1B2A] border-[#1C324B] text-[#94A9BD] hover:text-white"
-              }`}
-            >
-              {f}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex p-0.5 rounded-lg bg-[#E8EDF3]/70 border border-[#E8EDF3]">
+            {["ALL", "CRITICAL", "WARNING"].map((f) => (
+              <button
+                key={f}
+                onClick={() => setFilter(f)}
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                  filter === f
+                    ? "bg-white text-[#2878E8] shadow-sm"
+                    : "text-[#8490A2] hover:text-[#172033]"
+                }`}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+
           <button
             onClick={() => {
               unlockBrowserAudio();
@@ -71,7 +76,7 @@ export function DriverAlerts() {
                 true
               );
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0D1B2A] border border-[#1C324B] hover:border-[#56C8FF]/40 text-xs text-[#56C8FF]"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-[#E8EDF3] hover:bg-[#EAF2FF] text-xs font-semibold text-[#2878E8] transition-colors"
           >
             <Volume2 className="w-3.5 h-3.5" /> Test Audio
           </button>
@@ -79,14 +84,14 @@ export function DriverAlerts() {
       </div>
 
       {loading ? (
-        <div className="automotive-card rounded-2xl p-8 text-center text-sm text-[#94A9BD]">
+        <div className="ios-card rounded-xl p-8 text-center text-sm text-[#8490A2]">
           Loading alert feed...
         </div>
       ) : filtered.length === 0 ? (
-        <div className="automotive-card rounded-2xl p-10 text-center space-y-2">
-          <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto" />
-          <div className="text-base font-medium text-white">Normal Status — All Clear</div>
-          <p className="text-sm text-[#94A9BD]">
+        <div className="ios-card rounded-xl p-10 text-center space-y-2">
+          <CheckCircle2 className="w-9 h-9 text-[#16A36A] mx-auto" />
+          <div className="text-base font-semibold text-[#172033]">Normal Status — All Clear</div>
+          <p className="text-sm text-[#8490A2]">
             No {filter === "ALL" ? "" : filter.toLowerCase()} driver alerts recorded yet.
           </p>
         </div>
@@ -97,15 +102,17 @@ export function DriverAlerts() {
             return (
               <div
                 key={al.id}
-                className={`automotive-card rounded-2xl p-4 border ${
-                  isCrit ? "border-red-500/40" : "border-amber-500/35"
+                className={`ios-card rounded-xl p-4 border-l-4 ${
+                  isCrit ? "border-l-[#E5484D]" : "border-l-[#E9A23B]"
                 }`}
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-start gap-3">
                     <div
-                      className={`p-2.5 rounded-xl ${
-                        isCrit ? "bg-red-500/15 text-red-400" : "bg-amber-500/15 text-amber-400"
+                      className={`p-2 rounded-lg ${
+                        isCrit
+                          ? "bg-[#E5484D]/10 text-[#E5484D]"
+                          : "bg-[#E9A23B]/15 text-[#B87414]"
                       }`}
                     >
                       {isCrit ? (
@@ -117,24 +124,25 @@ export function DriverAlerts() {
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                          className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
                             isCrit
-                              ? "bg-red-500/15 text-red-400 border-red-500/30"
-                              : "bg-amber-500/15 text-amber-400 border-amber-500/30"
+                              ? "bg-[#E5484D]/10 text-[#E5484D] border-[#E5484D]/25"
+                              : "bg-[#E9A23B]/15 text-[#B87414] border-[#E9A23B]/30"
                           }`}
                         >
                           {al.severity}
                         </span>
-                        <h3 className="text-sm sm:text-base font-semibold text-white">
+                        <h3 className="text-sm sm:text-base font-semibold text-[#172033]">
                           {al.event_name}
                         </h3>
                       </div>
-                      <p className="text-xs sm:text-sm text-[#94A9BD] mt-1">
-                        Recommended Action: <span className="text-white">{al.recommended_action}</span>
+                      <p className="text-xs sm:text-sm text-[#8490A2] mt-1">
+                        Recommended Action:{" "}
+                        <span className="text-[#172033] font-medium">{al.recommended_action}</span>
                       </p>
-                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#94A9BD] font-mono mt-2">
-                        <span>Session: {al.session_id}</span>
-                        <span>Conf: {Math.round((al.confidence || 0) * 100)}%</span>
+                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#8490A2] tabular-nums mt-2">
+                        <span className="font-mono">Session: {al.session_id}</span>
+                        <span>Confidence: {Math.round((al.confidence || 0) * 100)}%</span>
                         <span>Risk Index: {al.risk_score}</span>
                         <span>{new Date(al.timestamp).toLocaleString()}</span>
                       </div>
@@ -143,13 +151,13 @@ export function DriverAlerts() {
 
                   <div className="flex items-center gap-2 self-end sm:self-center">
                     {al.acknowledged ? (
-                      <span className="inline-flex items-center gap-1 text-xs text-emerald-400 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-[#16A36A] px-3 py-1.5 rounded-lg bg-[#16A36A]/10 border border-[#16A36A]/20">
                         <CheckCircle2 className="w-3.5 h-3.5" /> Acknowledged
                       </span>
                     ) : (
                       <button
                         onClick={() => handleAck(al.id)}
-                        className="px-3.5 py-1.5 rounded-xl bg-[#07111F] border border-[#1C324B] hover:border-[#2498F5] text-xs font-medium text-white"
+                        className="px-3.5 py-1.5 rounded-lg bg-[#F5F7FA] border border-[#E8EDF3] hover:bg-[#EAF2FF] hover:border-[#2878E8]/30 hover:text-[#2878E8] text-xs font-semibold text-[#172033] transition-colors"
                       >
                         Acknowledge
                       </button>

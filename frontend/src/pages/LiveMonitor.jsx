@@ -21,18 +21,18 @@ import { triggerAlertAudio, unlockBrowserAudio } from "../services/speech";
 
 const STATUS_THEMES = {
   NORMAL: {
-    badge: "bg-emerald-500/15 text-emerald-400 border-emerald-500/35",
-    ring: "border-emerald-500/30",
+    badge: "bg-[#16A36A]/10 text-[#16A36A] border-[#16A36A]/25",
+    cardBorder: "border-[#E8EDF3]",
     label: "NORMAL",
   },
   WARNING: {
-    badge: "bg-amber-500/15 text-amber-400 border-amber-500/40",
-    ring: "border-amber-500/45",
+    badge: "bg-[#E9A23B]/15 text-[#B87414] border-[#E9A23B]/35",
+    cardBorder: "border-[#E9A23B]/60",
     label: "WARNING",
   },
   CRITICAL: {
-    badge: "bg-red-500/20 text-red-400 border-red-500/50",
-    ring: "border-red-500/60",
+    badge: "bg-[#E5484D]/12 text-[#E5484D] border-[#E5484D]/35",
+    cardBorder: "border-[#E5484D]/70",
     label: "CRITICAL",
   },
 };
@@ -91,7 +91,7 @@ export function LiveMonitor() {
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       setCameraError(
-        "Camera access requires HTTPS or localhost. On Android over LAN, serve over HTTPS or use the Presentation Demo Feed."
+        "Camera access requires HTTPS or localhost. On Android over LAN, serve over HTTPS or select Demo Video."
       );
       return false;
     }
@@ -158,9 +158,9 @@ export function LiveMonitor() {
 
     const status = payload.driver_status || "NORMAL";
     const strokeMain =
-      status === "CRITICAL" ? "#EF4444" : status === "WARNING" ? "#F59E0B" : "#56C8FF";
+      status === "CRITICAL" ? "#E5484D" : status === "WARNING" ? "#E9A23B" : "#2878E8";
 
-    // Draw Face Bounding Box
+    // Face bounding box
     if (tel.face_detected && tel.face_bbox) {
       const [x1, y1, x2, y2] = tel.face_bbox;
       const rx = x1 * sx;
@@ -172,10 +172,10 @@ export function LiveMonitor() {
       ctx.lineWidth = 2;
       ctx.strokeRect(rx, ry, rw, rh);
 
-      ctx.fillStyle = "rgba(7, 17, 31, 0.78)";
-      ctx.fillRect(rx, Math.max(0, ry - 22), 145, 20);
-      ctx.fillStyle = strokeMain;
-      ctx.font = "600 11px Inter, sans-serif";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+      ctx.fillRect(rx, Math.max(0, ry - 22), 146, 20);
+      ctx.fillStyle = "#172033";
+      ctx.font = "600 11px -apple-system, BlinkMacSystemFont, sans-serif";
       ctx.fillText(
         `EAR ${tel.ear ?? "—"} • ${tel.eye_status}`,
         rx + 6,
@@ -183,8 +183,8 @@ export function LiveMonitor() {
       );
     }
 
-    // Draw Eye Landmarks
-    const eyeColor = tel.eye_status === "CLOSED" ? "#EF4444" : "#22C55E";
+    // Eye landmarks
+    const eyeColor = tel.eye_status === "CLOSED" ? "#E5484D" : "#16A36A";
     ctx.fillStyle = eyeColor;
     [...(tel.left_eye_points || []), ...(tel.right_eye_points || [])].forEach(([px, py]) => {
       ctx.beginPath();
@@ -192,17 +192,17 @@ export function LiveMonitor() {
       ctx.fill();
     });
 
-    // Draw Mouth Landmarks
-    ctx.fillStyle = "#56C8FF";
+    // Mouth landmarks
+    ctx.fillStyle = "#2878E8";
     (tel.mouth_points || []).forEach(([px, py]) => {
       ctx.beginPath();
       ctx.arc(px * sx, py * sy, 2.2, 0, Math.PI * 2);
       ctx.fill();
     });
 
-    // Draw 3D Head Pose Vector
+    // Head pose orientation vector
     if (tel.nose_point && tel.nose_endpoint) {
-      ctx.strokeStyle = tel.head_position === "FORWARD" ? "#56C8FF" : "#F59E0B";
+      ctx.strokeStyle = tel.head_position === "FORWARD" ? "#2878E8" : "#E9A23B";
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(tel.nose_point[0] * sx, tel.nose_point[1] * sy);
@@ -210,20 +210,20 @@ export function LiveMonitor() {
       ctx.stroke();
     }
 
-    // Draw Phone Detection Bounding Box
+    // Phone bounding box
     (tel.phone_boxes || []).forEach(([x1, y1, x2, y2]) => {
       const rx = x1 * sx;
       const ry = y1 * sy;
-      ctx.strokeStyle = "#EF4444";
+      ctx.strokeStyle = "#E5484D";
       ctx.lineWidth = 2.5;
       ctx.strokeRect(rx, ry, (x2 - x1) * sx, (y2 - y1) * sy);
-      ctx.fillStyle = "#EF4444";
-      ctx.fillRect(rx, Math.max(0, ry - 20), 120, 20);
+      ctx.fillStyle = "#E5484D";
+      ctx.fillRect(rx, Math.max(0, ry - 20), 116, 20);
       ctx.fillStyle = "#FFFFFF";
-      ctx.font = "700 11px Inter, sans-serif";
+      ctx.font = "600 11px -apple-system, BlinkMacSystemFont, sans-serif";
       ctx.fillText(
         `PHONE ${(tel.phone_confidence * 100).toFixed(0)}%`,
-        rx + 5,
+        rx + 6,
         Math.max(14, ry - 6)
       );
     });
@@ -273,7 +273,7 @@ export function LiveMonitor() {
       });
       createdId = created.id;
     } catch {
-      // backend will auto-create session on WS connect if needed
+      // backend auto-creates session if needed
     }
 
     setSessionId(createdId);
@@ -321,7 +321,6 @@ export function LiveMonitor() {
       captureCanvasRef.current = document.createElement("canvas");
     }
 
-    // Send latest frame only when no prior inference is in-flight (or 1.5s watchdog elapsed)
     loopTimerRef.current = setInterval(() => {
       if (pausedRef.current) return;
       const socket = wsRef.current;
@@ -381,10 +380,12 @@ export function LiveMonitor() {
       {/* Header & Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-semibold text-white">Live Driver Monitoring</h1>
-          <p className="text-xs sm:text-sm text-[#94A9BD]">
-            Real-time webcam frame streaming to FastAPI AI engine •{" "}
-            <span className="font-mono text-[#56C8FF]">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#172033]">
+            Live Driver Monitoring
+          </h1>
+          <p className="text-xs sm:text-sm text-[#8490A2]">
+            Real-time DMS camera stream •{" "}
+            <span className="font-mono font-medium text-[#2878E8]">
               {sessionId || "READY TO START"}
             </span>
           </p>
@@ -394,7 +395,7 @@ export function LiveMonitor() {
           {!monitoring ? (
             <button
               onClick={startMonitoring}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2498F5] hover:bg-[#35A3FB] text-white text-sm font-semibold shadow-[0_6px_20px_rgba(36,152,245,0.3)]"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#2878E8] hover:bg-[#1F68CF] text-white text-sm font-semibold transition-colors duration-150 shadow-sm"
             >
               <Play className="w-4 h-4 fill-current" />
               Start Monitoring
@@ -403,14 +404,14 @@ export function LiveMonitor() {
             <>
               <button
                 onClick={() => setPaused((p) => !p)}
-                className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#0D1B2A] border border-[#1C324B] hover:border-[#2498F5]/50 text-white text-sm font-medium"
+                className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-white border border-[#E8EDF3] hover:bg-[#F5F7FA] text-[#172033] text-sm font-medium transition-colors"
               >
                 {paused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
                 {paused ? "Resume" : "Pause"}
               </button>
               <button
                 onClick={stopMonitoring}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-500/20 border border-red-500/40 hover:bg-red-500/30 text-red-300 text-sm font-semibold"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#E5484D] hover:bg-[#CC3B40] text-white text-sm font-semibold transition-colors"
               >
                 <Square className="w-4 h-4 fill-current" />
                 Stop
@@ -420,10 +421,10 @@ export function LiveMonitor() {
 
           <button
             onClick={demoMode ? startFrontCamera : startDemoVideo}
-            className="px-3 py-2.5 rounded-xl bg-[#0D1B2A] border border-[#1C324B] hover:border-[#56C8FF]/40 text-xs font-medium text-[#94A9BD] hover:text-white"
-            title="Switch between Live Camera and Cabin Verification Video"
+            className="px-3.5 py-2.5 rounded-lg bg-white border border-[#E8EDF3] hover:bg-[#F5F7FA] text-xs font-medium text-[#172033] transition-colors"
+            title="Switch between Live Camera and Demo Video"
           >
-            {demoMode ? "Live Camera" : "Demo Video"}
+            {demoMode ? "Use Live Camera" : "Demo Video"}
           </button>
 
           <button
@@ -436,23 +437,23 @@ export function LiveMonitor() {
                 // ignore
               }
             }}
-            className={`p-2.5 rounded-xl border text-sm ${
+            className={`p-2.5 rounded-lg border transition-colors ${
               audioEnabled
-                ? "bg-[#0D1B2A] border-[#2498F5]/40 text-[#56C8FF]"
-                : "bg-[#0D1B2A] border-[#1C324B] text-[#94A9BD]"
+                ? "bg-[#EAF2FF] border-[#2878E8]/25 text-[#2878E8]"
+                : "bg-white border-[#E8EDF3] text-[#8490A2]"
             }`}
-            title={audioEnabled ? "Audio alerts enabled" : "Audio alerts muted"}
+            title={audioEnabled ? "Audio warnings enabled" : "Audio warnings muted"}
           >
             {audioEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
           </button>
         </div>
       </div>
 
-      {/* Main Grid: Camera Preview + Telemetry HUD */}
+      {/* Camera Feed & Telemetry Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Camera Feed Box */}
-        <div className={`lg:col-span-7 automotive-card rounded-2xl p-3 border ${theme.ring}`}>
-          <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-[#040A12] border border-[#1C324B]">
+        {/* Camera Preview Container */}
+        <div className={`lg:col-span-7 ios-card rounded-xl p-3 border ${theme.cardBorder}`}>
+          <div className="relative w-full aspect-[4/3] rounded-lg overflow-hidden bg-[#172033] border border-[#E8EDF3]">
             <video
               ref={videoRef}
               playsInline
@@ -465,155 +466,157 @@ export function LiveMonitor() {
               className="absolute inset-0 w-full h-full pointer-events-none"
             />
 
-            {/* Subtle scanning line when monitoring & face searching */}
-            {monitoring && !paused && !tel.face_detected && (
-              <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-[#56C8FF] to-transparent animate-scan-line pointer-events-none" />
-            )}
-
-            {/* Top HUD Pills */}
+            {/* Top Overlay Status Bar */}
             <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#07111F]/85 border border-[#1C324B] text-xs backdrop-blur-sm">
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-white/95 border border-[#E8EDF3] text-xs shadow-sm">
                 {wsConnected ? (
                   <>
-                    <Wifi className="w-3.5 h-3.5 text-emerald-400" />
-                    <span className="font-mono text-white">
+                    <Wifi className="w-3.5 h-3.5 text-[#16A36A]" />
+                    <span className="font-mono font-medium text-[#172033] tabular-nums">
                       {metrics.fps ?? 0} FPS • {metrics.inference_ms ?? 0} ms
                     </span>
                   </>
                 ) : (
                   <>
-                    <WifiOff className="w-3.5 h-3.5 text-[#94A9BD]" />
-                    <span className="text-[#94A9BD]">
+                    <WifiOff className="w-3.5 h-3.5 text-[#8490A2]" />
+                    <span className="font-medium text-[#8490A2]">
                       {monitoring ? "Connecting WS..." : "Preview Mode"}
                     </span>
                   </>
                 )}
               </div>
 
-              <span className={`px-3 py-1 rounded-full text-xs font-semibold border ${theme.badge}`}>
+              <span
+                className={`px-2.5 py-1 rounded-md text-xs font-semibold border bg-white/95 shadow-sm ${theme.badge}`}
+              >
                 {paused ? "PAUSED" : theme.label}
               </span>
             </div>
 
             {/* Camera Error Fallback */}
             {cameraError && (
-              <div className="absolute inset-0 bg-[#07111F]/95 flex flex-col items-center justify-center p-6 text-center gap-3">
-                <Camera className="w-10 h-10 text-amber-400" />
-                <p className="text-sm text-white font-medium max-w-md">{cameraError}</p>
+              <div className="absolute inset-0 bg-[#F5F7FA] flex flex-col items-center justify-center p-6 text-center gap-3">
+                <div className="p-3 rounded-xl bg-white border border-[#E8EDF3]">
+                  <Camera className="w-8 h-8 text-[#E9A23B]" />
+                </div>
+                <p className="text-sm text-[#172033] font-medium max-w-md">{cameraError}</p>
                 <div className="flex flex-wrap items-center justify-center gap-2.5">
                   <button
                     onClick={startFrontCamera}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#2498F5] text-white text-xs font-semibold"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#2878E8] text-white text-xs font-semibold"
                   >
                     <RotateCcw className="w-3.5 h-3.5" /> Retry Camera Permission
                   </button>
                   <button
                     onClick={startDemoVideo}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0D1B2A] border border-[#1C324B] hover:border-[#56C8FF]/50 text-[#56C8FF] text-xs font-semibold"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white border border-[#E8EDF3] text-[#2878E8] text-xs font-semibold"
                   >
-                    <Video className="w-3.5 h-3.5" /> Use Demo Cabin Feed
+                    <Video className="w-3.5 h-3.5" /> Use Demo Video
                   </button>
                 </div>
               </div>
             )}
           </div>
 
-          <div className="mt-2.5 px-1 flex flex-wrap items-center justify-between text-xs text-[#94A9BD] gap-2">
+          <div className="mt-2.5 px-1 flex flex-wrap items-center justify-between text-xs text-[#8490A2] gap-2">
             <span>
-              Camera: {demoMode ? "Cabin Demo Stream" : cameraReady ? "Front Camera Active" : "Unavailable"}
+              Source:{" "}
+              <strong className="text-[#172033] font-medium">
+                {demoMode ? "Cabin Demo Video" : cameraReady ? "Front Camera" : "Unavailable"}
+              </strong>
             </span>
             <span>
-              Confidence:{" "}
-              <strong className="text-white font-mono">
+              Detection Confidence:{" "}
+              <strong className="text-[#172033] font-mono tabular-nums">
                 {topDetConf != null ? `${Math.round(topDetConf * 100)}%` : "—"}
               </strong>
             </span>
           </div>
         </div>
 
-        {/* Live Telemetry Cards */}
+        {/* Driver Telemetry Cards */}
         <div className="lg:col-span-5 space-y-3.5">
-          {/* Prototype Risk Score Bar */}
-          <div className="automotive-card rounded-2xl p-4">
+          {/* Risk Score Card */}
+          <div className="ios-card rounded-xl p-4">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs uppercase tracking-wider text-[#94A9BD] font-semibold">
+              <span className="text-xs font-semibold text-[#8490A2] uppercase tracking-wider">
                 Prototype Risk Indicator
               </span>
-              <span className="text-lg font-mono font-semibold text-white">
+              <span className="text-lg font-semibold text-[#172033] tabular-nums">
                 {risk.score ?? 0} / 100
               </span>
             </div>
-            <div className="w-full h-2.5 rounded-full bg-[#07111F] overflow-hidden border border-[#1C324B]">
+            <div className="w-full h-2 rounded-full bg-[#F5F7FA] overflow-hidden border border-[#E8EDF3]">
               <div
                 className={`h-full transition-all duration-300 ${
                   driverStatus === "CRITICAL"
-                    ? "bg-red-500"
+                    ? "bg-[#E5484D]"
                     : driverStatus === "WARNING"
-                    ? "bg-amber-400"
-                    : "bg-[#2498F5]"
+                    ? "bg-[#E9A23B]"
+                    : "bg-[#2878E8]"
                 }`}
                 style={{ width: `${Math.min(100, risk.score ?? 0)}%` }}
               />
             </div>
-            <p className="text-[11px] text-[#94A9BD] mt-2">
-              Heuristic telemetry index (non-medical prototype indicator).
+            <p className="text-[11px] text-[#8490A2] mt-2">
+              Heuristic DMS indicator (not a clinical or medical prediction).
             </p>
           </div>
 
-          {/* Metric Grid */}
+          {/* 4 Metric Subcards */}
           <div className="grid grid-cols-2 gap-3">
-            <div className="automotive-card rounded-2xl p-3.5">
-              <div className="flex items-center gap-2 text-xs text-[#94A9BD] mb-1">
-                <Eye className="w-3.5 h-3.5 text-[#56C8FF]" />
+            <div className="ios-card rounded-xl p-3.5">
+              <div className="flex items-center gap-1.5 text-xs text-[#8490A2] font-medium mb-1">
+                <Eye className="w-3.5 h-3.5 text-[#2878E8]" />
                 Eye Status
               </div>
-              <div className="text-base font-semibold text-white">
+              <div className="text-base font-semibold text-[#172033]">
                 {tel.eye_status || "READY"}
               </div>
-              <div className="text-[11px] text-[#94A9BD] font-mono mt-0.5">
+              <div className="text-[11px] text-[#8490A2] tabular-nums mt-0.5">
                 EAR: {tel.ear ?? "—"} • PERCLOS: {tel.perclos_pct ?? 0}%
               </div>
             </div>
 
-            <div className="automotive-card rounded-2xl p-3.5">
-              <div className="flex items-center gap-2 text-xs text-[#94A9BD] mb-1">
-                <Activity className="w-3.5 h-3.5 text-[#2498F5]" />
+            <div className="ios-card rounded-xl p-3.5">
+              <div className="flex items-center gap-1.5 text-xs text-[#8490A2] font-medium mb-1">
+                <Activity className="w-3.5 h-3.5 text-[#2878E8]" />
                 Drowsiness
               </div>
-              <div className="text-base font-semibold text-white truncate">
+              <div className="text-base font-semibold text-[#172033] truncate">
                 {tel.drowsiness_status || "STANDBY"}
               </div>
-              <div className="text-[11px] text-[#94A9BD] font-mono mt-0.5">
+              <div className="text-[11px] text-[#8490A2] tabular-nums mt-0.5">
                 MAR: {tel.mar ?? "—"} • Shut: {tel.closed_duration_s ?? 0}s
               </div>
             </div>
 
-            <div className="automotive-card rounded-2xl p-3.5">
-              <div className="flex items-center gap-2 text-xs text-[#94A9BD] mb-1">
-                <Compass className="w-3.5 h-3.5 text-[#56C8FF]" />
+            <div className="ios-card rounded-xl p-3.5">
+              <div className="flex items-center gap-1.5 text-xs text-[#8490A2] font-medium mb-1">
+                <Compass className="w-3.5 h-3.5 text-[#2878E8]" />
                 Head Position
               </div>
-              <div className="text-base font-semibold text-white">
+              <div className="text-base font-semibold text-[#172033]">
                 {tel.head_position || "—"}
               </div>
-              <div className="text-[11px] text-[#94A9BD] font-mono mt-0.5">
+              <div className="text-[11px] text-[#8490A2] tabular-nums mt-0.5">
                 Pitch {tel.pitch ?? 0}° • Yaw {tel.yaw ?? 0}°
               </div>
             </div>
 
-            <div className="automotive-card rounded-2xl p-3.5">
-              <div className="flex items-center gap-2 text-xs text-[#94A9BD] mb-1">
-                <Smartphone className="w-3.5 h-3.5 text-amber-400" />
+            <div className="ios-card rounded-xl p-3.5">
+              <div className="flex items-center gap-1.5 text-xs text-[#8490A2] font-medium mb-1">
+                <Smartphone className="w-3.5 h-3.5 text-[#E9A23B]" />
                 Phone Usage
               </div>
               <div
                 className={`text-base font-semibold ${
-                  tel.phone_detected ? "text-red-400" : "text-emerald-400"
+                  tel.phone_detected ? "text-[#E5484D]" : "text-[#16A36A]"
                 }`}
               >
                 {tel.phone_detected ? "DETECTED" : "CLEAR"}
               </div>
-              <div className="text-[11px] text-[#94A9BD] font-mono mt-0.5">
+              <div className="text-[11px] text-[#8490A2] tabular-nums mt-0.5">
                 {tel.phone_detected
                   ? `Conf ${(tel.phone_confidence * 100).toFixed(0)}%`
                   : "YOLOv8n COCO-67"}
@@ -621,16 +624,16 @@ export function LiveMonitor() {
             </div>
           </div>
 
-          {/* Live Session Alert Stream */}
-          <div className="automotive-card rounded-2xl p-4">
+          {/* Live Session Alerts */}
+          <div className="ios-card rounded-xl p-4">
             <div className="flex items-center justify-between mb-2.5">
-              <span className="text-xs uppercase tracking-wider text-[#94A9BD] font-semibold">
+              <span className="text-xs font-semibold text-[#8490A2] uppercase tracking-wider">
                 Session Alerts
               </span>
-              <Video className="w-3.5 h-3.5 text-[#56C8FF]" />
+              <Video className="w-3.5 h-3.5 text-[#2878E8]" />
             </div>
             {recentAlerts.length === 0 ? (
-              <div className="text-xs text-[#94A9BD] py-3">
+              <div className="text-xs text-[#8490A2] py-2">
                 No alerts triggered in this session yet.
               </div>
             ) : (
@@ -638,22 +641,26 @@ export function LiveMonitor() {
                 {recentAlerts.map((a, idx) => (
                   <div
                     key={`${a.id || idx}-${a.timestamp}`}
-                    className={`p-2.5 rounded-xl border text-xs ${
+                    className={`p-2.5 rounded-lg border text-xs ${
                       a.severity === "CRITICAL"
-                        ? "bg-red-500/10 border-red-500/35 text-red-200"
-                        : "bg-amber-500/10 border-amber-500/35 text-amber-200"
+                        ? "bg-[#E5484D]/8 border-[#E5484D]/25 text-[#172033]"
+                        : "bg-[#E9A23B]/10 border-[#E9A23B]/30 text-[#172033]"
                     }`}
                   >
                     <div className="flex items-center justify-between font-semibold">
                       <span className="flex items-center gap-1.5">
-                        <AlertTriangle className="w-3.5 h-3.5" />
+                        <AlertTriangle
+                          className={`w-3.5 h-3.5 ${
+                            a.severity === "CRITICAL" ? "text-[#E5484D]" : "text-[#E9A23B]"
+                          }`}
+                        />
                         {a.event_name}
                       </span>
-                      <span className="font-mono text-[10px] opacity-80">
+                      <span className="text-[10px] text-[#8490A2] tabular-nums">
                         {new Date(a.timestamp).toLocaleTimeString()}
                       </span>
                     </div>
-                    <div className="opacity-85 mt-0.5">{a.recommended_action}</div>
+                    <div className="text-[#8490A2] mt-0.5">{a.recommended_action}</div>
                   </div>
                 ))}
               </div>
